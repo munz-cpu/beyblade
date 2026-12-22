@@ -23,7 +23,8 @@ public sealed class Ripcord {
  public static float Offset(int row)=>row==0?0:row==1?.5f:row==2?.75f:1.25f;
  float lateral;
  bool straight;
- double start;
+ double start,lastPress;
+ const double QuietTime=.15;
  int last;
  public static bool InZone(int index){
   int column=index%10;
@@ -64,9 +65,16 @@ public sealed class Ripcord {
    float bias=(lateral/Path.Length+drift)*.5f;
    Angle=straight||Mathf.Abs(bias)<.025f?0:-Mathf.Sign(bias)*Mathf.Clamp(Mathf.Round(Mathf.Abs(bias)*6)*8,8,56);
   }
-  Path+=key;last=i;
-  if(i<30)return false;
-  Seconds=Mathf.Max(0,(float)(time-start));
+  Path+=key;last=i;lastPress=time;
+  return i>=30&&Finish();
+ }
+ public bool TryRelease(double now,bool deadline){
+  if(!deadline&&now-lastPress<QuietTime)return false;
+  return Finish();
+ }
+ bool Finish(){
+  if(Complete||Path.Length<MinimumKeys)return false;
+  Seconds=Mathf.Max(0,(float)(lastPress-start));
   const float fullPowerSeconds=.1f;
   float speed=fullPowerSeconds/Mathf.Max(fullPowerSeconds,Seconds);
   Power=speed*CountedKeys/FullKeys;
@@ -81,7 +89,7 @@ public sealed class Ripcord {
   if(string.IsNullOrEmpty(path)||path.Length<MinimumKeys||path.Length>16||!(seconds>=0&&seconds<=Window))return false;
   var r=new Ripcord();
   for(int i=0;i<path.Length;i++)r.Press(path[i],seconds*i/(path.Length-1.0));
-  if(!r.Complete||r.Path!=path)return false;
+  if(r.Path!=path||(!r.Complete&&!r.Finish()))return false;
   shot=r;return true;
  }
 }

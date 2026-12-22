@@ -12,13 +12,15 @@ public partial class Rotor {
  void ResetArt(int index){
   style=index%4;
   charge=rules.initialCharge;
+  lastParry=ParryGrade.None;consumed=false;remoteVelocity=Vector3.zero;
   counters=0;art=guard=recovery=0;
  }
  void Technique(Command u,Rotor foe,float dt){
   float before=art;
   art=Mathf.Max(0,art-dt);
   recovery=Mathf.Max(0,recovery-dt);
-  guard=Mathf.Max(0,guard-dt);
+  guard=consumed?0:Mathf.Max(0,guard-dt);consumed=false;
+  if(guard<.0001f)guard=0;
   if(!Casting)charge=Mathf.Min(1,charge+dt*(riding?2.4f:1)/rules.chargeSeconds);
   if(u.special&&Ready){
    charge=0;art=1.2f;spin-=4;
@@ -42,7 +44,7 @@ public partial class Rotor {
     lean=Mathf.MoveTowards(lean,0,dt*38);
     break;
    case 2:
-    if(foe&&!foe.Blocking){
+    if(foe&&!(foe.Casting&&foe.style==1)){
      var delta=P-foe.P;
      if(delta.magnitude<rules.vortexRadius)
       foe.body.AddForce((delta.normalized*37+Vector3.Cross(Vector3.up,delta.normalized)*12),ForceMode.Acceleration);
@@ -61,11 +63,12 @@ public partial class Rotor {
  float Clash(Rotor foe,float shock){
   if(!Casting)charge=Mathf.Clamp01(charge+Mathf.Min(.19f,shock*.012f));
   if(Blocking){
-   if(guard>0){charge=Mathf.Min(1,charge+.32f);guard=.001f;}
+   lastParry=Timing;
+   if(guard>0)charge=Mathf.Min(1,charge+(lastParry==ParryGrade.Perfect?.32f:.12f));
    counters++;
-   return shock*.13f;
+   return shock*(lastParry==ParryGrade.Partial?.55f:.13f);
   }
-  if(foe.Blocking)return shock*(foe.Casting?2.15f:1.56f);
+  if(foe.Blocking)return shock*(foe.Casting?2.15f:foe.Timing==ParryGrade.Perfect?1.56f:1);
   if(foe.Striking)return shock*(foe.style==0?1.85f:1.46f);
   if(Striking||Casting&&style==2)return shock*.4f;
   return shock;

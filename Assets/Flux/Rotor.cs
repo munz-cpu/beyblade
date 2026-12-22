@@ -148,10 +148,11 @@ public partial class Rotor:MonoBehaviour {
   return true;
  }
  void OnCollisionEnter(Collision c){
-  if(body.isKinematic||(!Boosted&&Time.time-hitTime<.055f))return;
+  if(body.isKinematic)return;
+  Rotor other=c.gameObject.GetComponent<Rotor>();
+  if(!Boosted&&Time.time-hitTime<.055f&&!(other&&(guard>0||other.guard>0)))return;
   if(Boosted)spent=true;
   hitTime=Time.time;
-  Rotor other=c.gameObject.GetComponent<Rotor>();
   var point=c.GetContact(0);
   float force=Mathf.Abs(Vector3.Dot(c.relativeVelocity,point.normal));
   if(other){
@@ -169,7 +170,7 @@ public partial class Rotor:MonoBehaviour {
    burst|=shock*rules.peakImpact+stress>ratchet.resistance;
    lean=Mathf.Min(48,lean+shock*.8f);
    spin=Mathf.Max(0,spin-shock*rules.hitDrain);
-   body.AddForce(point.normal*shock*rules.impulseScale,ForceMode.Impulse);
+   if(!Redirect(other,point.normal,force))body.AddForce(point.normal*shock*rules.impulseScale,ForceMode.Impulse);
    if(primary)impact?.Invoke(point.point,force,Boosted||other.Boosted);
   }else spin=Mathf.Max(0,spin-force*.055f);
  }

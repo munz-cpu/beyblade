@@ -9,12 +9,13 @@ public partial class League {
  float bannerAt;
  int bannerStyle;
  bool rivalBanner,parried;
+ ParryGrade bannerGrade;
  void SignatureFX(Rotor r,ref Cue cue){
   var p=r.model.position+Vector3.up*.55f;
   var color=inks[r.style];
   bool counter=r.counters!=cue.blocks;
   if(r.art>cue.previous||counter){
-   bannerAt=Time.unscaledTime;bannerStyle=r.style;rivalBanner=(r==a)==Guest;parried=counter;
+   bannerAt=Time.unscaledTime;bannerStyle=r.style;rivalBanner=(r==a)==Guest;parried=counter;bannerGrade=r.lastParry;
    Flash(p,counter?Color.white:color,54,12);
    if(counter)Tone(.65f,2);
    else{source.pitch=1;source.PlayOneShot(surge,.81f*volume);}
@@ -52,13 +53,13 @@ public partial class League {
    Box(43+i*24,627,21,7,new Color(.17f,.23f,.32f));
    Box(43+i*24,627,21*Mathf.Clamp01(me.charge*12-i),7,ink);
   }
-  Text(42,645,300,"SHIFT   /   타이밍 방어     "+(me.Blocking?"BLOCK":me.recovery>0?me.recovery.ToString("0.0")+"s":"READY"),16,cyan);
+  Text(42,645,300,"SHIFT   /   패링     "+(me.guard>0?"PARRY":me.Casting?"기술 사용 중":me.recovery>0?me.recovery.ToString("0.0")+"s":"READY"),16,cyan);
   var foe=Guest?a:b;
   if(foe&&foe.Ready)Text(470,64,340,"상대 필살기 준비   /   "+arts[foe.style],16,gold,true);
   float t=Time.unscaledTime-bannerAt;
   if(t<0||t>.83f)return;
   float fade=Mathf.Clamp01((.83f-t)*5);
-  Color accent=parried?cyan:inks[bannerStyle];accent.a=fade;
+  Color accent=parried?(bannerGrade==ParryGrade.Partial?gold:cyan):inks[bannerStyle];accent.a=fade;
   var saved=GUI.matrix;
   if(Event.current.type==EventType.Repaint){
    for(int i=0;i<44;i++){
@@ -77,7 +78,7 @@ public partial class League {
   Box(x-218,117,436,74,new Color(.025f,.04f,.09f,.91f*fade));
   Box(x-238,113,422,4,accent);Box(x-173,191,410,4,accent);
   Text(x-206,135,118,rivalBanner?"RIVAL":"YOU",19,accent,true);
-  Text(x-87,121,293,parried?"완벽 반격":arts[bannerStyle],36,new Color(1,1,1,fade),true);
+  Text(x-87,121,293,parried?(bannerGrade==ParryGrade.Perfect?"완벽 패링":bannerGrade==ParryGrade.Partial?"부분 패링":"빙결 반사"):arts[bannerStyle],36,new Color(1,1,1,fade),true);
   GUI.matrix=saved;
  }
 }

@@ -32,6 +32,8 @@ public class FluxRules : ScriptableObject {
  [Range(0,1)] public float initialCharge=.52f;
  [Min(1)] public float chargeSeconds=10;
  [Min(.05f)] public float parryWindow=.24f,parryCooldown=2.2f;
+ [Range(.02f,.24f)] public float perfectWindow=.09f;
+ [Min(.3f)] public float parryWarning=.72f;
  [Min(1)] public float vortexRadius=8;
  public int target=5;
  [Min(1)] public int xpPerRank=100;

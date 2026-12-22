@@ -141,6 +141,8 @@ public partial class League:MonoBehaviour {
    }
    if(k.spaceKey.wasPressedThisFrame&&(stage==Stage.Result||stage==Stage.Final))user.ready=true;
   }
+  if((tutorial||stage==Stage.Aim)&&!locked&&pull.TryRelease(Now,!tutorial&&Remaining<=0))
+   CommitShot();
   if(link!=null){
    try{link.Tick(Read,Write);}
    catch(System.Exception e){Home(e.Message);return;}
