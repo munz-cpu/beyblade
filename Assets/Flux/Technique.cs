@@ -2,7 +2,7 @@ using UnityEngine;
 namespace Flux {
 public partial class Rotor {
  public int style {get;private set;}
- public float charge,art,guard,recovery;
+ public float charge,art,guard;
  public int counters;
  Vector3 line;
  public bool Casting=>art>0;
@@ -13,12 +13,12 @@ public partial class Rotor {
   style=index%4;
   charge=rules.initialCharge;
   lastParry=ParryGrade.None;consumed=false;remoteVelocity=Vector3.zero;
-  counters=0;art=guard=recovery=0;
+  counters=0;art=guard=0;
  }
  void Technique(Command u,Rotor foe,float dt){
   float before=art;
   art=Mathf.Max(0,art-dt);
-  recovery=Mathf.Max(0,recovery-dt);
+
   guard=consumed?0:Mathf.Max(0,guard-dt);consumed=false;
   if(guard<.0001f)guard=0;
   if(!Casting)charge=Mathf.Min(1,charge+dt*(riding?2.4f:1)/rules.chargeSeconds);
@@ -29,9 +29,6 @@ public partial class Rotor {
    line=foe?(foe.P+foe.V*.1f-P).normalized:u.Move.normalized;
    if(line.sqrMagnitude<.01f)line=V.sqrMagnitude>.01f?V.normalized:Vector3.forward;
    if(style==3)body.linearVelocity=Quaternion.Euler(0,55,0)*line*19;
-  }else if(u.parry&&recovery<=0&&!Casting&&spin>5){
-   guard=rules.parryWindow;recovery=rules.parryCooldown;
-   spin-=2;
   }
   if(!Casting)return;
   switch(style){

@@ -10,7 +10,7 @@ public partial class League {
  Quaternion inspection=Quaternion.identity;
  void InspectPart(){
   Event e=Event.current;
-  bool inside=new Rect(470,32,790,564).Contains(e.mousePosition);
+  bool inside=new Rect(470,98,790,498).Contains(e.mousePosition);
   if(inside&&e.type==EventType.MouseDown&&e.button==0){
    dragView=true;
    if(!manualView)inspection=Quaternion.Euler(0,angle,0);
@@ -26,7 +26,7 @@ public partial class League {
    viewZoom=Mathf.Clamp(viewZoom+e.delta.y*.025f,.86f,1.45f);
    e.Use();
   }
-  if(Button(1080,38,159,"시점 초기화",false,38)){
+  if((manualView||Mathf.Abs(viewZoom-1)>.01f)&&Button(1080,625,159,"시점 초기화",false,38)){
    manualView=dragView=false;angle=0;viewZoom=1;
   }
  }
@@ -45,6 +45,7 @@ public partial class League {
   motion=PlayerPrefs.GetFloat("flux.shake",motion);
   source=GetComponent<AudioSource>();
   strike=Resources.Load<AudioClip>("Strike");
+  perfectChime=Resources.Load<AudioClip>("PerfectParry");
   surge=Resources.Load<AudioClip>("Surge");
   beep=Resources.Load<AudioClip>("Pulse");
   sparks=GetComponent<ParticleSystem>();sparks.Stop();
@@ -58,11 +59,13 @@ public partial class League {
  void ReleaseFx(){Shader.SetGlobalVector("_FluxContact",Vector4.zero);Shader.SetGlobalVector("_FluxRival",Vector4.zero);if(font)Destroy(font);}
  void Tone(float gain,float pitch){source.pitch=pitch;source.PlayOneShot(beep,gain*volume);}
  void Won(bool win){Tone(.84f,win?1.65f:.61f);}
- void Hit(Vector3 pos,float force,bool boosted){
+ void Hit(Vector3 pos,float force,bool boosted,ParryGrade grade){
   lastPoint=pos;lastForce=force;railHit=boosted;eventId++;
-  Effects(pos,force,boosted);
+  parryHit=grade;
+  Effects(pos,force,boosted,grade);
  }
- void Effects(Vector3 pos,float force,bool boosted){
+ void Effects(Vector3 pos,float force,bool boosted,ParryGrade grade){
+  if(grade!=ParryGrade.None){ParryImpact(pos,grade);return;}
   if(boosted&&SinceHit>=.95f){
    slow=.36f;impactAt=Time.unscaledTime;
    hitFocus=pos+Vector3.up*(Track.Height(pos)+.6f);
@@ -73,29 +76,6 @@ public partial class League {
   shake=intensity*(boosted?.125f:.025f);
   for(int i=0;i<8+intensity*32;i++){
    sparks.Emit(new ParticleSystem.EmitParams{position=pos+Vector3.up*(.65f+Track.Height(pos)),velocity=(Random.onUnitSphere+Vector3.up)*Random.Range(2,9),startLifetime=Random.Range(.13f,.46f),startColor=new Color(1,.53f,.07f),startSize=.045f},1);
-  }
- }
- void Scatter(Rotor r){
-  for(int i=0;i<3;i++){
-   StartCoroutine(Eject(r,i));
-  }
- }
- System.Collections.IEnumerator Eject(Rotor r,int index){
-  int token=epoch;
-  var part=r.model.GetChild(index);
-  var velocity=Quaternion.Euler(0,index*120,0)*Vector3.forward*3+Vector3.up*(6-index);
-  var axis=Random.onUnitSphere;
-  yield return null;
-  while(r.burst && r.gameObject.activeInHierarchy && (epoch==token||epoch==token+1)){
-   velocity+=Physics.gravity*Time.deltaTime;
-   part.position+=velocity*Time.deltaTime;
-   part.Rotate(axis,500*Time.deltaTime);
-   if(part.position.y<Track.Height(part.position)+.06f && velocity.y<0){
-    part.position=new Vector3(part.position.x,Track.Height(part.position)+.06f,part.position.z);
-    if(velocity.y> -1)yield break;
-    velocity=Vector3.Scale(velocity,new Vector3(.63f,-.36f,.63f));
-   }
-   yield return null;
   }
  }
  void LateUpdate(){
@@ -113,6 +93,7 @@ public partial class League {
    cam.transform.position=Vector3.up*.49f+new Vector3(0,1.7f,-2.36f)*viewZoom;cam.transform.LookAt(Vector3.up*.49f);return;
   }
   if(!a)return;
+  if(stage>=Stage.Result&&replayCount>0){PlayEnding();return;}
   Shader.SetGlobalVector("_FluxContact",new Vector4(a.P.x,a.P.z,0,1));
   Shader.SetGlobalVector("_FluxRival",b?new Vector4(b.P.x,b.P.z,0,1):Vector4.zero);
   void Draw(Rotor r){
@@ -121,6 +102,7 @@ public partial class League {
   }
   Draw(a);if(b)Draw(b);
   if(stage==Stage.Fight){
+   RecordReplay(false);
    SignatureFX(a,ref first);
    if(b)SignatureFX(b,ref second);
   }

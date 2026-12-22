@@ -31,7 +31,9 @@ public class FluxRules : ScriptableObject {
  [Header("Signature")]
  [Range(0,1)] public float initialCharge=.52f;
  [Min(1)] public float chargeSeconds=10;
- [Min(.05f)] public float parryWindow=.24f,parryCooldown=2.2f;
+ [Min(.05f)] public float parryWindow=.24f;
+ [Range(5,55)] public float parryCone=30;
+ [Range(.1f,.5f)] public float perfectSlowSeconds=.29f;
  [Range(.02f,.24f)] public float perfectWindow=.09f;
  [Min(.3f)] public float parryWarning=.72f;
  [Min(1)] public float vortexRadius=8;
@@ -56,7 +58,7 @@ public class FluxRules : ScriptableObject {
  public bool Valid=>b>=0&&b<12&&r>=0&&r<8&&t>=0&&t<8&&bladePaint.Valid&&lockPaint.Valid&&bitPaint.Valid;
 }
 [System.Serializable] public struct Command {
- public Kit kit; public float aim,tilt,power,x,z,dashX,dashZ; public bool ready,dash,rim,special,parry;
+ public Kit kit; public float aim,tilt,power,x,z,dashX,dashZ; public bool ready,dash,rim,special;
  public Vector3 Move=>Vector3.ClampMagnitude(new Vector3(x,0,z),1);
 }
 }

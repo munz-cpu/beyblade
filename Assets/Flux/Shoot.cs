@@ -61,6 +61,7 @@ public partial class League {
   if(!practice&&!both){if(locked)left++;else right++;}
   result=both?"양측 실격   /   DRAW":practice?"시간 초과   /   실격":
     (locked?"GOLD":"BLUE")+"   실격   /   상대 +1";
+  roundWinner=both?2:locked?1:-1;
   scoreFlash=Time.unscaledTime;
   Change(practice||Mathf.Max(left,right)>=rules.target?Stage.Final:Stage.Result);
   Won(locked);
@@ -71,13 +72,12 @@ public partial class League {
  }
  void DrawShot(){
   bool count=stage==Stage.Count;
-  Box(404,226,472,218,panel);
-  string title=count?Mathf.CeilToInt(timer).ToString():locked?"LOCKED":Remaining<=0?"TIME":"SHOOT";
-  Text(404,238,472,title,49,cyan,true);
-  Text(404,312,472,count?"편한 키에 손을 올려 두세요":locked?Readout():$"{Remaining:0.00}초    {pull.Path}",22,gold,true);
-  Text(404,362,472,"2키부터 자동 발사 · 4키로 최대 출력",17,Color.white,true);
-  Text(404,398,472,locked?"상대 발사 대기 중":"SHOOT 후 2초 안에 쓱 내리세요",16,cyan,true);
-  Box(404,444,472*(count?1:Remaining/Ripcord.Window),6,gold);
+  Box(416,246,448,191,panel);
+  string title=count?Mathf.CeilToInt(timer).ToString():locked?"발사 준비":Remaining<=0?"시간 종료":"SHOOT";
+  Text(416,256,448,title,55,lemon,true);
+  Text(416,335,448,count?"키보드를 위에서 아래로 쓸어내리세요":locked?Readout():$"{Remaining:0.00}초    {pull.Path}",19,paper,true);
+  Text(416,381,448,locked?"상대 대기 중":"2키부터 발사 · 4키로 최대 출력",16,muted,true);
+  if(!count)Box(416,433,448*Remaining/Ripcord.Window,4,lemon);
  }
  bool watching,stepping;
  double nextStep;
@@ -107,13 +107,13 @@ public partial class League {
   watching=false;
  }
  void Lesson(){
-  Box(108,18,1064,684,panel);Box(108,18,1064,4,cyan);
-  Text(140,37,610,"RIPCORD   /   슛 튜토리얼",29,cyan);
-  Text(805,44,335,watching?"자동 재생    /    키를 눌러 따라 하기":"직접 연습    /    시간 제한 없음",17,gold,true);
+  Box(108,18,1064,684,panel);Box(108,18,1064,4,lemon);
+  Text(140,37,610,"슛 튜토리얼",29,lemon);
+  Text(805,44,335,watching?"자동 재생    /    키를 눌러 따라 하기":"직접 연습    /    시간 제한 없음",17,muted,true);
   Text(140,91,1000,"아래로 빠르게 쓱!  0.1초 기준 2키 50% · 3키 75% · 4키 이상 100%",18);
   var screen=new Rect(140,143,1000,400);
   if(watching&&demo&&demo.texture)GUI.DrawTexture(screen,demo.texture,ScaleMode.ScaleToFit,false);
-  else if(watching)Text(140,320,1000,"시범 준비 중",23,cyan,true);
+  else if(watching)Text(140,320,1000,"시범 준비 중",23,lemon,true);
   else LiveKeys();
   Text(140,554,1000,"2초 안에 2키 이상 입력하세요. 맨 아래 줄에 닿지 않아도 손을 멈추면 발사됩니다.",18,Color.white,true);
   if(Button(140,615,224,"메인 메뉴")){Home();return;}
@@ -124,16 +124,16 @@ public partial class League {
   if(Button(874,615,266,"실전 연습   /   2초",true)){StopLesson();tutorial=false;Begin(true);}
  }
  void LiveKeys(){
-  Box(140,143,1000,400,new Color(.035f,.086f,.15f));
-  Text(155,164,970,pull.Complete?Readout():pull.Path.Length>0?"한 키 더 입력하세요!":"강조된 구역에서 자유롭게 연습하세요.",21,gold,true);
+  Box(140,143,1000,400,coal);
+  Text(155,164,970,pull.Complete?Readout():pull.Path.Length>0?"한 키 더 입력하세요!":"강조된 구역에서 자유롭게 연습하세요.",21,muted,true);
   for(int i=0;i<Ripcord.Grid.Length;i++){
    char key=Ripcord.Grid[i];
    float x=200+(i%10+Ripcord.Offset(i/10))*77,y=224+(i/10)*72;
    bool lit=pull.Path.IndexOf(key)>=0;
-   Box(x,y,68,60,lit?cyan:Ripcord.InZone(i)?new Color(.12f,.36f,.42f):new Color(.12f,.22f,.33f));
+   Box(x,y,68,60,lit?lemon:Ripcord.InZone(i)?rule:surface);
    Text(x,y+9,68,key.ToString(),24,lit?panel:Color.white,true);
   }
-  Box(200,518,855*pull.Power,6,cyan);
+  Box(200,518,855*pull.Power,6,lemon);
  }
 }
 }

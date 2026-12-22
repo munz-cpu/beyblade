@@ -9,6 +9,7 @@ public partial class League {
  Vector3 blueOrigin,goldOrigin;
  float SinceHit=>Time.unscaledTime-impactAt;
  void ResetShotFx(){
+  perfectAt=-10;parryHit=ParryGrade.None;
   impactAt=blueStart=goldStart=-10;
   wasBlue=wasGold=railHit=false;
   if(sparks)sparks.Clear();
@@ -53,6 +54,7 @@ public partial class League {
  }
  void BattleCamera(){
   // Constant framing outside a confirmed rail hit. The pulse uses real time.
+  PerfectWaves();
   float t=SinceHit;
   float pulse=Mathf.SmoothStep(0,1,t/.13f)*(1-Mathf.SmoothStep(0,1,(t-.27f)/.46f));
   Vector3 focus=Vector3.Lerp(Vector3.up*.8f,hitFocus,.89f*pulse);

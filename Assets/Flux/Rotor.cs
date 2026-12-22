@@ -13,7 +13,7 @@ public partial class Rotor:MonoBehaviour {
  public bool Boosted=>boostTime>0; public void SetRemoteBoost(bool active)=>boostTime=active?1:0;
  public bool RailReady=>(riding||grace>0)&&cd<=0&&spin>12;
  bool assisted;
- public System.Action<Vector3,float,bool> impact;
+ public System.Action<Vector3,float,bool,ParryGrade> impact;
  FluxRules rules;
  float inertia,hitTime=-1,launched;
  Mesh bladeMesh;
@@ -30,11 +30,22 @@ public partial class Rotor:MonoBehaviour {
  }
  public Vector3 P=>body.position;
  public Vector3 V=>body.linearVelocity;
+ public const float StopSpin=5;
+ public int Locks=>burst?0:stress>=ratchet.resistance*.5f?1:2;
+ public void DamageLocks(float shock){
+  if(burst||shock<=0)return;
+  float cell=ratchet.resistance*.5f;
+  // Wear accumulates within the current lock. Even a critical hit can break only that lock.
+  float boundary=Locks==2?cell:ratchet.resistance;
+  float damage=shock*rules.lockWear+Mathf.Max(0,shock*rules.peakImpact-cell*.4f);
+  stress=Mathf.Min(boundary,stress+damage);
+  burst=stress>=ratchet.resistance;
+ }
  public float Stability=>Mathf.Clamp01(1-lean/48);
  public void Setup(FluxRules f,Kit k,Vector3 p,PartsLibrary parts){
   spin=stress=cd=lean=rail=phase=0;
   hitTime=-1;burst=primary=riding=assisted=spent=false;coast=boostTime=grace=0;
-  body.isKinematic=true;
+  Freeze();
   transform.SetPositionAndRotation(p,Quaternion.identity);
   body.position=p;body.rotation=Quaternion.identity;
   model.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
@@ -47,14 +58,19 @@ public partial class Rotor:MonoBehaviour {
   body.inertiaTensor=Vector3.one*inertia;body.inertiaTensorRotation=Quaternion.identity;
   body.constraints=RigidbodyConstraints.FreezePositionY|RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
   body.maxAngularVelocity=200; body.angularDamping=0;
-  body.collisionDetectionMode=CollisionDetectionMode.ContinuousSpeculative;
-  body.isKinematic=true;
+
   parts.Fit(model,k,f);
   bladeMesh=model.GetChild(0).GetComponent<MeshFilter>().sharedMesh;
   blurMaterial=parts.motion;
  }
+ public void Freeze(){
+  body.collisionDetectionMode=CollisionDetectionMode.Discrete;
+  body.isKinematic=true;
+ }
  public void Launch(Command u,int side){
   launched=Time.time;primary=side==1;body.isKinematic=false;
+  // Sphere sweeps ignore spin, avoiding speculative contacts far outside the blade.
+  body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
   spin=(90+u.power*48)/Mathf.Sqrt(inertia/.34f);
   lean=u.tilt;phase=side;
   body.linearVelocity=Quaternion.Euler(0,u.aim,0)*Vector3.forward*side*bit.speed*(.39f+u.power*.49f)*Mathf.Cos(u.tilt*Mathf.Deg2Rad);
@@ -67,7 +83,7 @@ public partial class Rotor:MonoBehaviour {
   float correction=Mathf.Min(maxDegrees,angle*.55f)*Mathf.InverseLerp(20,11,angle);
   return Vector3.RotateTowards(input,offset.normalized,correction*Mathf.Deg2Rad,0);
  }
- public void Step(Command u,float dt,Rotor target=null){
+ public void Step(Command u,float dt,Rotor target=null,float? approach=null){
   if(spent){spent=false;boostTime=0;}
   boostTime-=dt;grace-=dt;
   cd=Mathf.Max(0,cd-dt);
@@ -97,6 +113,10 @@ public partial class Rotor:MonoBehaviour {
    if(heading.sqrMagnitude<.01f)heading=u.Move.sqrMagnitude>.01f?u.Move:V;
    heading.Normalize();
    bool boosted=RailReady;
+   if(target&&Vector3.Angle(heading,target.P-P)<=rules.parryCone){
+    float eta=approach??Incoming(target,false);
+    if(eta>=0&&eta<=rules.parryWarning)guard=rules.parryWindow;
+   }
    if(target&&u.dashX*u.dashX+u.dashZ*u.dashZ>.01f){
     var offset=target.P-P;
     float lead=Mathf.Min(.12f,offset.magnitude/(boosted?rules.railDash:rules.dash));
@@ -166,12 +186,11 @@ public partial class Rotor:MonoBehaviour {
    if(other.Boosted)shock*=rules.railImpact;
    else if(Boosted)shock*=.5f;
    shock=Clash(other,shock);
-   stress+=shock*rules.lockWear;
-   burst|=shock*rules.peakImpact+stress>ratchet.resistance;
+   DamageLocks(shock);
    lean=Mathf.Min(48,lean+shock*.8f);
    spin=Mathf.Max(0,spin-shock*rules.hitDrain);
    if(!Redirect(other,point.normal,force))body.AddForce(point.normal*shock*rules.impulseScale,ForceMode.Impulse);
-   if(primary)impact?.Invoke(point.point,force,Boosted||other.Boosted);
+   if(primary)impact?.Invoke(point.point,force,Boosted||other.Boosted,(ParryGrade)Mathf.Max((int)Timing,(int)other.Timing));
   }else spin=Mathf.Max(0,spin-force*.055f);
  }
  public void Pose(){

@@ -50,8 +50,14 @@ public partial class League {
   if(p.z<=0)return;
   var center=new Vector3(640+(p.x-Screen.width*.5f)/scale,360+(Screen.height*.5f-p.y)/scale,0);
   float radius=Screen.height*foe.blade.radius/(2*scale*p.z*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f))+9;
-  bool available=me.guard>0||me.recovery<=0&&!me.Casting&&me.spin>5;
-  Color color=!available?Color.gray:eta<=rules.perfectWindow?cyan:eta<=rules.parryWindow?gold:new Color(1,.32f,.28f);
+  bool available=me.cd<=0&&!me.Casting&&me.spin>12;
+  // Estimate contact after a head-on dash, including retained forward speed.
+  var delta=foe.P-me.P;
+  var dir=delta.normalized;
+  float dash=me.RailReady?rules.railDash:rules.dash+Mathf.Max(0,Vector3.Dot(Guest?me.remoteVelocity:me.V,dir));
+  float closing=dash-Vector3.Dot(Guest?foe.remoteVelocity:foe.V,dir);
+  float hitIn=(delta.magnitude-me.blade.radius-foe.blade.radius)/Mathf.Max(.01f,closing);
+  Color color=!available?Color.gray:hitIn<=rules.perfectWindow?cyan:hitIn<=rules.parryWindow?gold:new Color(1,.32f,.28f);
   var saved=GUI.matrix;
   var origin=saved*Matrix4x4.Translate(center);
   float outer=radius+62*eta/rules.parryWarning;
@@ -64,7 +70,7 @@ public partial class League {
   GUI.matrix=saved;
   if(available){
    Box(center.x-39,center.y+outer+7,78,25,panel);
-   Text(center.x-39,center.y+outer+4,78,"SHIFT",16,color,true);
+   Text(center.x-39,center.y+outer+4,78,"우클릭",16,color,true);
   }
  }
 }

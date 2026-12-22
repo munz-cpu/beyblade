@@ -4,7 +4,7 @@ public partial class League {
  static readonly string[] arts={"홍련 관통","빙결 반사","폭풍의 눈","섬광 추격"};
  static readonly string[] tipsArt={"예열 후 일직선 돌파","충격 흡수 후 반격","주변 상대를 끌어당김","측면 돌파 후 재조준"};
  static readonly Color[] inks={new(1,.28f,.12f),new(.22f,.78f,1),new(.35f,1,.45f),new(.88f,.4f,1)};
- struct Cue { public float previous,guard;public int blocks; }
+ struct Cue { public float previous;public int blocks; }
  Cue first,second;
  float bannerAt;
  int bannerStyle;
@@ -16,17 +16,16 @@ public partial class League {
   bool counter=r.counters!=cue.blocks;
   if(r.art>cue.previous||counter){
    bannerAt=Time.unscaledTime;bannerStyle=r.style;rivalBanner=(r==a)==Guest;parried=counter;bannerGrade=r.lastParry;
-   Flash(p,counter?Color.white:color,54,12);
-   if(counter)Tone(.65f,2);
-   else{source.pitch=1;source.PlayOneShot(surge,.81f*volume);}
+   if(!counter){Flash(p,color,54,12);source.pitch=1;source.PlayOneShot(surge,.81f*volume);}
+   else if(bannerGrade==ParryGrade.None){Flash(p,Color.white,54,12);Tone(.65f,2);}
   }
-  if(r.guard>cue.guard)Flash(p,cyan,22,6);
+
   float age=1.2f-r.art;
   if(r.Striking&&((r.style==0&&cue.previous>.74f)||(r.style==3&&cue.previous>=.48f&&r.art<.48f))){
    Flash(p,color,44,18);Tone(.74f,1.83f);
   }
-  cue.previous=r.art;cue.guard=r.guard;cue.blocks=r.counters;
-  if(!r.Casting&&!r.Blocking)return;
+  cue.previous=r.art;cue.blocks=r.counters;
+  if(!r.Casting)return;
   if(r.Blocking)color=cyan;
   float radius=r.Blocking?1.15f:r.style==2?rules.vortexRadius*.74f:r.Striking?.84f:2.25f;
   for(int j=0;j<3;j++){
@@ -46,18 +45,18 @@ public partial class League {
   }
  }
  void ArtHud(Rotor me){
-  var ink=inks[me.style];
-  Box(26,585,322,114,panel);
-  Text(42,589,300,"SPACE   /   "+arts[me.style]+"    "+(me.Ready?"READY":me.Casting?"ACTIVE":Mathf.FloorToInt(me.charge*100)+"%"),18,ink);
-  for(int i=0;i<12;i++){
-   Box(43+i*24,627,21,7,new Color(.17f,.23f,.32f));
-   Box(43+i*24,627,21*Mathf.Clamp01(me.charge*12-i),7,ink);
-  }
-  Text(42,645,300,"SHIFT   /   패링     "+(me.guard>0?"PARRY":me.Casting?"기술 사용 중":me.recovery>0?me.recovery.ToString("0.0")+"s":"READY"),16,cyan);
+  Box(28,606,295,74,panel);
+  Text(44,615,274,arts[me.style]+"     "+(me.Ready?"스페이스":me.Casting?"발동 중":Mathf.FloorToInt(me.charge*100)+"%"),19,me.Ready?lemon:paper);
+  Box(45,659,259,6,rule);
+  Box(45,659,259*me.charge,6,me.Ready?lemon:muted);
   var foe=Guest?a:b;
   if(foe&&foe.Ready)Text(470,64,340,"상대 필살기 준비   /   "+arts[foe.style],16,gold,true);
   float t=Time.unscaledTime-bannerAt;
   if(t<0||t>.83f)return;
+  if(parried&&bannerGrade==ParryGrade.Partial){
+   if(t<.5f){Box(516,106,248,39,panel);Text(516,108,248,(rivalBanner?"RIVAL":"YOU")+"   /   부분 패링",19,gold,true);}
+   return;
+  }
   float fade=Mathf.Clamp01((.83f-t)*5);
   Color accent=parried?(bannerGrade==ParryGrade.Partial?gold:cyan):inks[bannerStyle];accent.a=fade;
   var saved=GUI.matrix;

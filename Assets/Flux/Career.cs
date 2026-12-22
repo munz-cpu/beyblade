@@ -37,15 +37,16 @@ public partial class League {
   PlayerPrefs.Save();
  }
  void CareerBar(){
-  Box(488,38,455,71,panel);
-  Text(505,41,420,$"LV {Rank:00}    /    {xp} XP     "+(Rank==9?"MAX":$"다음 레벨까지 {rules.xpPerRank-xp%rules.xpPerRank} XP"),16,cyan);
-  Text(505,70,424,Rank==9?"모든 기어 해제":"다음 해제   "+Unlocks(Rank+1),15);
-  Box(488,109,455*(Rank==9?1:(xp%rules.xpPerRank)/(float)rules.xpPerRank),4,gold);
+  float value=Rank==9?1:(xp%rules.xpPerRank)/(float)rules.xpPerRank;
+  Text(805,31,105,"LV. "+Rank,21,lemon);
+  Text(903,34,92,xp+" XP",16,paper);
+  Text(1000,34,248,Rank==9?"최고 레벨":(rules.xpPerRank-xp%rules.xpPerRank)+" XP 후  "+Unlocks(Rank+1),16,muted);
+  Box(805,76,411,4,rule);Box(805,76,value*411,4,lemon);
  }
  void RewardLine(){
   if(gained<=0)return;
   string info=Rank>priorRank?$"LV {Rank}   해제   {Unlocks(Rank)}":$"LV {Rank}    {xp} XP";
-  Text(355,367,570,$"+{gained} XP    /    "+info,17,cyan,true);
+  Text(355,367,570,$"+{gained} XP    /    "+info,17,muted,true);
  }
 }
 }

@@ -11,17 +11,16 @@ public partial class League {
  }
  void Garage(){
   for(int j=0;j<3;j++){
-   if(Button(64+119*j,142,113,labels[j],j==slot,40)&&swap<=0){
+   if(Tab(64+118*j,129,118,labels[j],j==slot,40)&&swap<=0){
     slot=j;selected=user.kit.Id(j);library.Fit(display,user.kit,rules);
    }
   }
-  if(Button(64,193,170,"부품",!painting,36)&&swap<=0)painting=false;
-  if(Button(243,193,172,"도색 · 데칼",painting,36)&&swap<=0){
+  if(Tab(64,184,177,"부품",!painting,36)&&swap<=0)painting=false;
+  if(Tab(241,184,177,"도색 · 데칼",painting,36)&&swap<=0){
    painting=true;selected=user.kit.Id(slot);library.Fit(display,user.kit,rules);
   }
   int family=(slot==0&&!painting?selected:user.kit.b)%4;
-  Box(554,77,493,38,panel);
-  Text(554,80,493,"SPACE    "+arts[family]+"    /    "+tipsArt[family],17,inks[family],true);
+  Text(502,102,646,arts[family]+"    ·    "+tipsArt[family],17,muted,true);
   if(painting)PaintPanel();else BrowseParts();
  }
  void BrowseParts(){
@@ -30,9 +29,9 @@ public partial class League {
    float x=64+(i%3)*119,y=245+(i/3)*57;
    int need=Requirement(slot,i);
    bool lockedPart=Rank<need;
-   Box(x,y,113,51,i==selected?cyan:lockedPart?new Color(.064f,.101f,.154f):new Color(.098f,.2f,.31f));
-   Text(x,y+1,113,PartName(slot,i),16,i==selected?panel:Color.white,true);
-   Text(x,y+24,113,lockedPart?"LV "+need+" 잠금":i==equipped?"장착 중":"LV "+need,12,i==selected?panel:lockedPart?gold:cyan,true);
+   Box(x,y,113,51,i==selected?lemon:new Rect(x,y,113,51).Contains(Event.current.mousePosition)?hoverFill:surface);
+   Text(x,y+1,113,PartName(slot,i),16,i==selected?coal:lockedPart?muted:paper,true);
+   Text(x,y+24,113,lockedPart?"LV "+need+" 잠금":i==equipped?"장착 중":"LV "+need,12,i==selected?coal:lockedPart?muted:paper,true);
    if(GUI.Button(new Rect(x,y,113,51),GUIContent.none,GUIStyle.none)&&swap<=0){
     selected=i;
     var kit=user.kit;kit.Select(slot,i);RestorePaint(ref kit,slot);
@@ -40,10 +39,10 @@ public partial class League {
     else{pending=kit;swap=1;replaced=false;Tone(.23f,1.5f);}
    }
   }
-  Text(65,476,365,PartName(slot,selected)+"   /   "+(Rank<Requirement(slot,selected)?"미리보기":"장착"),19,gold);
+  Text(65,476,365,PartName(slot,selected)+"    "+(Rank<Requirement(slot,selected)?"미리보기":"장착 중"),19,paper);
   Text(65,515,365,Details(selected),15);
-  if(selected!=equipped)Text(65,553,370,"현재   "+Details(equipped),14,cyan);
-  else Text(65,553,365,"부품 선택 시 자동 장착  ·  잠금 부품은 미리보기",14,cyan);
+  if(selected!=equipped)Text(65,553,370,"현재   "+Details(equipped),14,muted);
+  else Text(65,553,365,"선택하면 장착됩니다. 잠긴 부품은 미리보기만 가능해요.",14,muted);
  }
  string Details(int id){
   if(slot==0){var p=rules.blades[id];return $"공격 {p.attack}   반경 {p.radius}   질량 {p.mass}";}
@@ -53,7 +52,7 @@ public partial class League {
  int Swatches(float y,int current){
   for(int i=0;i<PaintJob.Palette.Length;i++){
    float x=64+29.6f*i;
-   if(current==i)Box(x-2,y-2,29,33,cyan);
+   if(current==i)Box(x-2,y-2,29,33,lemon);
    Box(x,y,25,29,i==0?panel:PaintJob.Palette[i]);
    if(i==0)Text(x,y,25,"원",13,Color.white,true);
    if(GUI.Button(new Rect(x,y,25,29),GUIContent.none,GUIStyle.none))return i;
@@ -64,8 +63,8 @@ public partial class League {
   float w=355f/names.Length;
   for(int i=0;i<names.Length;i++){
    var rect=new Rect(64+i*w,y,w-4,34);
-   Box(rect.x,y,rect.width,34,i==current?cyan:new Color(.1f,.18f,.27f));
-   Text(rect.x,y+1,rect.width,names[i],15,i==current?panel:Color.white,true);
+   Box(rect.x,y,rect.width,34,i==current?lemon:surface);
+   Text(rect.x,y+1,rect.width,names[i],15,i==current?coal:paper,true);
    if(GUI.Button(rect,GUIContent.none,GUIStyle.none))return i;
   }
   return current;
@@ -81,7 +80,7 @@ public partial class League {
   Text(65,451,350,"표면 마감",16);
   job.finish=Options(482,job.finish,finishes);
   if(Button(65,535,350,"이 부품 도색 초기화",false,38))job=default;
-  Text(65,578,365,"부품별 자동 저장   ·   첫 칸은 원래 색상",14,cyan);
+  Text(65,578,365,"부품별 자동 저장   ·   첫 칸은 원래 색상",14,muted);
   if(job.Equals(old))return;
   user.kit.Paint(slot,job);
   PlayerPrefs.SetString(PaintKey(user.kit,slot),JsonUtility.ToJson(job));
