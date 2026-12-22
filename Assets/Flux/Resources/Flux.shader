@@ -1,5 +1,6 @@
 Shader "Flux/Studio" {
  Properties {
+  [HideInInspector] _Backdrop("Backdrop",Float)=0
   _Tint("Polymer dye",Color)=(.8,.05,.01,1)
   _Dye("Override",Color)=(0,0,0,0)
   _Trim("Trim",Color)=(1,.76,.38,1)
@@ -24,8 +25,11 @@ Shader "Flux/Studio" {
    CBUFFER_START(UnityPerMaterial)
    float4 _Tint,_Dye,_Trim;
    float _Pattern,_Surface,_Particles;
-   float _Finish,_Grain,_Polish;
+   float _Finish,_Grain,_Polish,_Backdrop;
    CBUFFER_END
+   #include "Court.hlsl"
+   float _VenuePreview;
+   #include "Backdrop.hlsl"
    float4 _FluxContact;
    float4 _FluxRival;
    float contact(float2 p,float4 center){
@@ -61,6 +65,7 @@ Shader "Flux/Studio" {
    half4 frag(Out i):SV_Target{
     if(_Finish>1.5)return _Particles>.5?i.tint*float4(1.65,1.65,1.65,1):_Tint;
     int id=(int)floor(i.code);
+    if(_Backdrop>.5)return half4(scenery(i.p,normalize(i.n),id),1);
     float3 v=normalize(GetCameraPositionWS()-i.p),n=normalize(i.n);
     if(dot(v,n)<0)n=-n;
     float3 p=i.obj;
@@ -115,13 +120,19 @@ Shader "Flux/Studio" {
      c=lerp(float3(.49,.62,.71),float3(.178,.265,.35),smoothstep(.5,5.7,r))*grad;
      c+=studio(dir,local,.82)*.052;
      c*=1-.33*smoothstep(4.65,5.4,r);
+     if(_Court.x>.5){
+      float keyLight=saturate(dot(n,normalize(float3(-.63,.76,.33))));
+      float glint=pow(saturate(dot(n,normalize(v+float3(-.32,.8,.44)))),30);
+      c=arenaDeck(i.p.xz,c)*(.36+.93*keyLight)+glint*float3(.075,.092,.102);
+     }
     }else if(id==9||id==10||id==4){
      c=id==9?float3(.022,.85,1.5):id==10?float3(1.65,.24,.02):dye*1.75+.06;
     }else{
      float3 base=id==1?float3(.014,.024,.046):id==5?float3(.75,.84,.92):id==8?float3(.046,.096,.148):dye*.66;
      c=base*light+env*(.034+edge*.19)*_Polish+spec*.32;
     }
-    if(abs(i.p.y-13.8+sqrt(190.44-min(56.25,dot(i.p.xz,i.p.xz))))<.075)
+    if(_Court.x>.5&&id==9)c=courtColor();
+    if(id==7||abs(i.p.y-13.8+sqrt(190.44-min(56.25,dot(i.p.xz,i.p.xz))))<.075)
      c*=contact(i.p.xz,_FluxContact)*contact(i.p.xz,_FluxRival);
     return half4(c,1);
    }

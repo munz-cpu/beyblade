@@ -62,3 +62,7 @@ Parts는 768개 조합의 메시를 검사한다. Finishes는 4점에서 종료 
 ## 소리
 
 Assets/Flux/SoundSources에 Kenney의 Impact Sounds, Interface Sounds, Sci-fi Sounds 중 선택한 22개 원본과 CC0 라이선스가 있다. 원본 출처는 https://kenney.nl/assets/impact-sounds, https://kenney.nl/assets/interface-sounds, https://kenney.nl/assets/sci-fi-sounds 이다. Docs/Flux/Mix.cs는 선택 음원을 믹싱하고 Assets/Flux/Resources/Audio에 런타임용 19개 WAV를 출력한다. SoundPreview.wav 순서는 메뉴, 부품 장착, 카운트, 출발, 슛, 돌진, 약·중·강 충돌, 레일, 부분 패링, 완벽 패링, 필살기, 버스트, 승리다.
+
+## 경기장
+
+메인 메뉴의 경기장 변경에서 미리 보고 선택한다. 저장한 맵은 AI와 연습, 온라인 방 생성에 적용된다. 게스트는 방장의 맵으로 플레이한다. 클래식은 기본 경기장이다. 핀볼은 대각선 네 지점에서 진행 방향을 반사하고 가속한다. 소용돌이는 안팎의 흐름이 반대이고 5초마다 역전한다. 펄스는 4초 주기의 마지막 1초 동안 중앙에서 외곽으로 충격파가 퍼진다. 청록색 외곽은 안전하다. Assets/Flux/Resources/League.asset의 Arenas 항목으로 힘과 주기를 설정한다. Play 모드의 메인 메뉴에서 unity cmd script eval --file Docs/Flux/Arenas.cs 로 물리 검증을 실행한다.

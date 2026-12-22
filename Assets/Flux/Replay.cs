@@ -16,7 +16,7 @@ public partial class League {
    return t>=1?y:x;
   }
  }
- struct Sample {public float time;public PoseSample blue,orange;}
+ struct Sample {public float time,field;public PoseSample blue,orange;}
  const int Capacity=144;
  readonly Sample[] tape=new Sample[Capacity];
  int replayCount,head;
@@ -30,7 +30,7 @@ public partial class League {
  void RecordReplay(bool final){
   float now=Time.unscaledTime;
   if(!final&&replayCount>0&&now-Back(0).time<.013f)return;
-  tape[head]=new Sample{time=now,blue=new PoseSample(a),orange=b?new PoseSample(b):default};
+  tape[head]=new Sample{time=now,field=fieldTime,blue=new PoseSample(a),orange=b?new PoseSample(b):default};
   head=(head+1)%Capacity;replayCount=Mathf.Min(Capacity,replayCount+1);
  }
  void BeginReplay(){
@@ -61,7 +61,7 @@ public partial class League {
    if(prev.time>time)continue;
    var next=Back(i-1);
    float f=Mathf.InverseLerp(prev.time,next.time,time);
-   return new Sample{blue=PoseSample.Blend(prev.blue,next.blue,f),orange=PoseSample.Blend(prev.orange,next.orange,f)};
+   return new Sample{field=Mathf.Lerp(prev.field,next.field,f),blue=PoseSample.Blend(prev.blue,next.blue,f),orange=PoseSample.Blend(prev.orange,next.orange,f)};
   }
   return Back(replayCount-1);
  }
@@ -75,6 +75,7 @@ public partial class League {
    else{secondBlast=true;BreakFlash();}
   }
   current=after<0?Review(Back(0).time+after):Back(0);
+  FieldView(arena,current.field);
   PlaceEnding(a,current.blue,after);
   if(b)PlaceEnding(b,current.orange,after);
   var one=current.blue.p;var two=b?current.orange.p:one;

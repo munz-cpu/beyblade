@@ -136,11 +136,13 @@ public partial class Rotor:MonoBehaviour {
  bool FollowRail(Command input,float dt){
   float radius=P.magnitude;
   var outward=P.normalized;
+  float entry=Track.Entry(P,rules.railEntry);
+  float lane=Track.Rail(P,rules.railRadius);
   var tangent=Vector3.Cross(Vector3.up,outward);
   if(riding){
    coast-=dt;
    bool leaving=assisted&&!input.rim;
-   if(leaving||radius<rules.railEntry-.4f||spin<=15||(!input.rim&&coast<=0)){
+   if(leaving||radius<entry-.4f||spin<=15||(!input.rim&&coast<=0)){
     if(leaving)grace=.14f;
     riding=assisted=false;rail=.55f;
     if(leaving&&input.Move.sqrMagnitude>.01f)
@@ -151,19 +153,20 @@ public partial class Rotor:MonoBehaviour {
    if(rail>0||spin<=15)return false;
    bool approaching=Vector3.Dot(V,outward)>0;
    if(input.rim){
-    if(radius<rules.railEntry||Vector3.Dot(input.Move,outward)<-.55f)return false;
-   }else if(radius<rules.railRadius||!approaching||Vector3.Dot(input.Move,outward)<-.25f)return false;
+    if(radius<entry||Vector3.Dot(input.Move,outward)<-.55f)return false;
+   }else if(radius<lane||!approaching||Vector3.Dot(input.Move,outward)<-.25f)return false;
    float along=Vector3.Dot(V,tangent);
    orbitSign=Mathf.Sign(Mathf.Abs(along)>1.4f?along:Vector3.Dot(input.Move,tangent));
    riding=true;coast=.65f;
    spin=Mathf.Max(0,spin-1);
   }
   assisted=input.rim;
-  // Aim one physics step ahead on the circle, correcting radial error smoothly.
-  float nextRadius=Mathf.MoveTowards(radius,rules.railRadius,dt*4);
+  // Preserve tangential speed along a non-circular rail.
+  float correction=Mathf.MoveTowards(radius-lane,0,dt*4);
   float speed=rules.railSpeed*Mathf.Lerp(.65f,1,Mathf.InverseLerp(5,40,spin));
-  float arc=orbitSign*speed*dt/rules.railRadius;
-  var next=(outward*Mathf.Cos(arc)+tangent*Mathf.Sin(arc))*nextRadius;
+  float arc=orbitSign*speed*dt/lane;
+  var direction=outward*Mathf.Cos(arc)+tangent*Mathf.Sin(arc);
+  var next=direction*(Track.Rail(direction,rules.railRadius)+correction);
   body.linearVelocity=(next-P)/dt;
   return true;
  }

@@ -43,6 +43,7 @@ public partial class League {
   float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
   GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2),Quaternion.identity,Vector3.one*scale);
   if(tutorial){Lesson();return;}
+  if(picking){CourtMenu();return;}
   if(stage<=Stage.Room){
    CareerBar();
    if(stage!=Stage.Menu){
@@ -63,7 +64,7 @@ public partial class League {
    if(stage!=Stage.Menu&&stage<=Stage.Room&&Button(65,619,350,"메뉴로 돌아가기")){
     PlayerPrefs.SetFloat("flux.sound",volume);PlayerPrefs.SetFloat("flux.shake",motion);Home();
    }
-   if(preview)Caption();
+   if(preview&&!picking)Caption();
   }else Battle(scale);
  }
  void Room(){
@@ -75,6 +76,7 @@ public partial class League {
    if(Button(65,456,350,"코드로 참가",roomCode.Trim().Length>0))Connect(false);
    Text(65,536,350,"친구가 보낸 방 코드를 입력하세요.",16,muted);
   }else{
+   Text(65,523,350,"경기장    "+courts[arena],19,colors[arena]);
    Text(65,174,350,link.host?"내 방 코드":"참가한 방",19,muted);
    if(link.code==null){Text(65,222,350,link.host?"방 생성 중…":"참가 중…",19);return;}
    Text(65,222,350,link.code,31,lemon);
@@ -120,6 +122,7 @@ public partial class League {
  string FinishName()=>result.Replace("BURST FINISH","버스트").Replace("SPIN FINISH","회전 정지").Replace("BLUE",Guest?"상대":"나").Replace("GOLD",Guest?"나":"상대").Replace("DRAW","무승부");
  void Battle(float scale){
   if(stage==Stage.Fight)PerfectBurst(scale);
+  if(stage<=Stage.Fight)ArenaNotice();
   Meter(a,28,left,lemon,!Guest);if(b)Meter(b,899,right,coral,Guest);
   if(stage==Stage.Fight||stage==Stage.Count||stage==Stage.Aim)PlayerTag(scale);
   if(stage!=Stage.Aim||draggingShot)Text(470,30,340,practice?"연습":"라운드 "+round,20,paper,true);
@@ -167,4 +170,3 @@ public partial class League {
  }
 }
 }
-

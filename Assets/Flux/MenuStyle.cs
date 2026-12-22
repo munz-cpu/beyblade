@@ -59,8 +59,14 @@ public partial class League {
   if(Route(324,"온라인 대전")){stage=Stage.Room;message="";}
   if(Route(383,"연습 경기"))Begin(true);
   if(Route(442,"기어와 도색"))Workshop();
-  Text(65,525,380,ruleText,16,muted);
-  Text(65,566,460,message,15,coral);
+  Box(65,513,352,43,surface);
+  Box(65,513,5,43,colors[arena]);
+  Text(84,517,240,"경기장     "+courts[arena],18,paper);
+  Text(345,517,66,"변경",17,lemon,true);
+  if(Tap(new Rect(65,513,352,43)))SelectCourt(true);
+  Box(65,560,352,1,rule);
+  Text(65,568,445,string.IsNullOrEmpty(message)?ruleText:message,16,string.IsNullOrEmpty(message)?muted:coral);
+
   if(Button(59,622,137,"슛 튜토리얼"))WatchLesson();
   if(Button(209,622,85,"설정"))stage=Stage.Options;
  }

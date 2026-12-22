@@ -11,7 +11,7 @@ public partial class League {
   bool wasRim=user.rim;
   steering=stage==Stage.Fight && mouse!=null && mouse.leftButton.isPressed
    && Track.Pick(cam.ScreenPointToRay(mouse.position.ReadValue()),out destination,1.05f);
-  user.rim=steering&&destination.magnitude>=rules.railEntry-(wasRim?.38f:0);
+  user.rim=steering&&destination.magnitude>=Track.Entry(destination,rules.railEntry)-(wasRim?.38f:0);
   // Release removes the steering force without changing Rigidbody velocity.
   user.x=user.z=0;
   if(stage!=Stage.Fight||mouse==null)return;
@@ -33,7 +33,7 @@ public partial class League {
    }
   }
   if(!steering)return;
-  if(user.rim)destination=destination.normalized*rules.railRadius;
+  if(user.rim)destination=destination.normalized*Track.Rail(destination,rules.railRadius);
   var delta=destination-me.P;
   if(delta.sqrMagnitude<.32f*.32f)return;
   var direction=Vector3.ClampMagnitude(delta*1.6f,1);

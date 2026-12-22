@@ -86,6 +86,7 @@ public partial class League {
  void LateUpdate(){
   RawShotEvents(tutorial&&!keyLesson||stage==Stage.Aim&&!locked);
   arrow.gameObject.SetActive(stage==Stage.Aim);
+  if(picking){CourtPreview();return;}
   if(preview){
    if(!manualView)angle+=Time.deltaTime*19;
    PlacePreview();
@@ -99,6 +100,7 @@ public partial class League {
    cam.transform.position=Vector3.up*.49f+new Vector3(0,1.7f,-2.36f)*viewZoom;cam.transform.LookAt(Vector3.up*.49f);return;
   }
   if(!a)return;
+  DrawVenue();FieldView(arena,fieldTime);
   if(stage>=Stage.Result&&replayCount>0){PlayEnding();return;}
   Shader.SetGlobalVector("_FluxContact",new Vector4(a.P.x,a.P.z,0,1));
   Shader.SetGlobalVector("_FluxRival",b?new Vector4(b.P.x,b.P.z,0,1):Vector4.zero);

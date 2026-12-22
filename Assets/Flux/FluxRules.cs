@@ -37,6 +37,12 @@ public class FluxRules : ScriptableObject {
  [Range(.02f,.24f)] public float perfectWindow=.09f;
  [Min(.3f)] public float parryWarning=.72f;
  [Min(1)] public float vortexRadius=8;
+ [Header("Arenas")]
+ [Range(5,20)] public float bumperKick=14;
+ [Range(2,20)] public float currentForce=10;
+ [Range(2,5)] public float flowSplit=3.45f;
+ [Min(2)] public float flowPeriod=5,wavePeriod=4;
+ [Range(5,23)] public float waveKick=16;
  public int target=5;
  [Min(1)] public int xpPerRank=100;
  public int roundXP=18,winXP=12,matchXP=24;

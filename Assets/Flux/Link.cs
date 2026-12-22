@@ -28,6 +28,9 @@ public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Fina
 }
 [Serializable] public class Packet {
  public int epoch,left,right,round,eventId,winner;
+ public int arena,fieldEvent;
+ public float fieldTime;
+ public Vector3 fieldPoint;
  public bool railHit;
  public ParryGrade parryHit;
  public Stage stage;
