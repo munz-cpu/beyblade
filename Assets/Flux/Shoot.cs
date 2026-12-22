@@ -66,7 +66,7 @@ public partial class League {
  }
  string Readout(){
   string direction=pull.Angle==0?"직진":pull.Angle>0?"오른쪽":"왼쪽";
-  return $"{direction}   {Mathf.Abs(pull.Angle):0}°     {pull.Seconds:0.00}초     파워 {pull.Power:P0}";
+  return $"{direction}   {Mathf.Abs(pull.Angle):0}°   {pull.CountedKeys}키   {pull.Seconds:0.00}초   파워 {pull.Power:P0}";
  }
  void DrawShot(){
   bool count=stage==Stage.Count;
@@ -74,7 +74,7 @@ public partial class League {
   string title=count?Mathf.CeilToInt(timer).ToString():locked?"LOCKED":Remaining<=0?"TIME":"SHOOT";
   Text(404,238,472,title,49,cyan,true);
   Text(404,312,472,count?"편한 키에 손을 올려 두세요":locked?Readout():$"{Remaining:0.00}초    {pull.Path}",22,gold,true);
-  Text(404,362,472,"맨 아래 줄까지 빠르게 쓱!",17,Color.white,true);
+  Text(404,362,472,"맨 아래 줄까지 쓱!   2키부터 발사 · 4키로 최대 출력",17,Color.white,true);
   Text(404,398,472,locked?"상대 발사 대기 중":"SHOOT 후 2초 안에 끝까지 내리세요",16,cyan,true);
   Box(404,444,472*(count?1:Remaining/Ripcord.Window),6,gold);
  }
@@ -109,7 +109,7 @@ public partial class League {
   Box(108,18,1064,684,panel);Box(108,18,1064,4,cyan);
   Text(140,37,610,"RIPCORD   /   슛 튜토리얼",29,cyan);
   Text(805,44,335,watching?"자동 재생    /    키를 눌러 따라 하기":"직접 연습    /    시간 제한 없음",17,gold,true);
-  Text(140,91,1000,"숫자나 글자 키에서 시작해 맨 아래 줄까지 쓱 내리세요. 빠를수록 강해집니다.",18);
+  Text(140,91,1000,"맨 아래 줄까지 빠르게 쓱!  0.1초 기준 2키 50% · 3키 75% · 4키 이상 100%",18);
   var screen=new Rect(140,143,1000,400);
   if(watching&&demo&&demo.texture)GUI.DrawTexture(screen,demo.texture,ScaleMode.ScaleToFit,false);
   else if(watching)Text(140,320,1000,"시범 준비 중",23,cyan,true);

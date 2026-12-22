@@ -1,6 +1,6 @@
 using UnityEngine;
 namespace Flux {
-public class Rotor:MonoBehaviour {
+public partial class Rotor:MonoBehaviour {
  public Rigidbody body; public TrailRenderer trail;
  public Transform model;
  public FluxRules.Blade blade;
@@ -39,7 +39,7 @@ public class Rotor:MonoBehaviour {
   body.position=p;body.rotation=Quaternion.identity;
   model.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
   trail.Clear();trail.time=0;trail.startWidth=.13f;trail.endWidth=0;
-  rules=f; blade=f.blades[k.b]; ratchet=f.locks[k.r]; bit=f.tips[k.t];
+  rules=f; ResetArt(k.b); blade=f.blades[k.b]; ratchet=f.locks[k.r]; bit=f.tips[k.t];
   GetComponent<SphereCollider>().radius=blade.radius;
   body.useGravity=false;
   body.mass=blade.mass;body.centerOfMass=Vector3.up*ratchet.center;
@@ -91,7 +91,8 @@ public class Rotor:MonoBehaviour {
   Vector3 drive=u.Move;
   a+=drive*bit.speed*1.65f-V*(drive.magnitude*.92f);
   a+=new Vector3(Mathf.Sin(phase),0,Mathf.Cos(phase))*lean*.14f;
-  if(u.dash&&cd<=0&&spin>12){
+  Technique(u,target,dt);
+  if(!Casting&&u.dash&&cd<=0&&spin>12){
    var heading=new Vector3(u.dashX,0,u.dashZ);
    if(heading.sqrMagnitude<.01f)heading=u.Move.sqrMagnitude>.01f?u.Move:V;
    heading.Normalize();
@@ -106,6 +107,7 @@ public class Rotor:MonoBehaviour {
    riding=assisted=false;rail=boosted?.5f:.15f;
    spin-=3; cd=rules.cooldown;
   }
+  if(Casting){body.linearVelocity=Vector3.ClampMagnitude(V,rules.railDash*1.16f);return;}
   if(Boosted)body.AddForce(-V*.22f,ForceMode.Acceleration);
   else if(!FollowRail(u,dt))body.AddForce(a,ForceMode.Acceleration);
   body.linearVelocity=Vector3.ClampMagnitude(V,Boosted?rules.railDash:23);
@@ -162,6 +164,7 @@ public class Rotor:MonoBehaviour {
    // Keep this flag until both collision callbacks have consumed the same impact.
    if(other.Boosted)shock*=rules.railImpact;
    else if(Boosted)shock*=.5f;
+   shock=Clash(other,shock);
    stress+=shock*rules.lockWear;
    burst|=shock*rules.peakImpact+stress>ratchet.resistance;
    lean=Mathf.Min(48,lean+shock*.8f);

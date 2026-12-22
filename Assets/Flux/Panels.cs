@@ -60,7 +60,9 @@ public partial class League {
     motion=Slider("카메라 흔들림",261,motion*100,0,100,"%")/100;
     Text(65,376,345,"좌클릭 유지   커서 추적   /   떼면 관성 이동");
     Text(65,428,345,"우클릭   돌진   /   외곽 좌클릭   레일");
-    Text(65,480,345,"ESC    경기 종료 · 메뉴");
+    Text(65,480,345,"SPACE   필살기   /   왼쪽 SHIFT   반격",17);
+    Text(65,522,345,"레일 주행과 충돌로 필살기 충전",16,gold);
+    Text(65,564,345,"ESC    경기 종료 · 메뉴");
    }else Room();
    if(stage!=Stage.Menu&&stage<=Stage.Room&&Button(65,619,350,"메인 메뉴")){
     PlayerPrefs.SetFloat("flux.sound",volume);PlayerPrefs.SetFloat("flux.shake",motion);Home();
@@ -121,7 +123,7 @@ public partial class League {
   Text(470,30,340,practice?"TRAINING":"ROUND   "+round,24,Color.white,true);
   if(stage==Stage.Count||stage==Stage.Aim)DrawShot();
   else if(stage==Stage.Fight){
-   DrawDestination(scale);
+   DrawDestination(scale);ArtHud(Guest?b:a);
    var mine=Guest?b:a;
    if(mine.Boosted||mine.riding){
     Box(435,591,410,42,panel);

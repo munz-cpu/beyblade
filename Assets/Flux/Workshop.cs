@@ -19,6 +19,9 @@ public partial class League {
   if(Button(243,193,172,"도색 · 데칼",painting,36)&&swap<=0){
    painting=true;selected=user.kit.Id(slot);library.Fit(display,user.kit,rules);
   }
+  int family=(slot==0&&!painting?selected:user.kit.b)%4;
+  Box(554,77,493,38,panel);
+  Text(554,80,493,"SPACE    "+arts[family]+"    /    "+tipsArt[family],17,inks[family],true);
   if(painting)PaintPanel();else BrowseParts();
  }
  void BrowseParts(){

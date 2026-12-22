@@ -5,7 +5,7 @@ public class Pilot {
  Command order;
  public Command Think(int level,Rotor me,Rotor foe,int type){
   type%=4;
-  if(Time.time<next){order.dash=false;return order;}
+  if(Time.time<next){order.special=order.parry=order.dash=false;return order;}
   next=Time.time+(.53f-.19f*level);
   Vector3 lead=foe.P+foe.V*(.13f+.06f*level);
   float range=(me.P-foe.P).magnitude;
@@ -21,6 +21,8 @@ public class Pilot {
   dir*=conserve?.16f:type==2?.32f:.79f;
   order.x=dir.x;order.z=dir.z;
   order.dash=!conserve&&range<4&&range>1.6f&&(threatened||Vector3.Dot(dir.normalized,(lead-me.P).normalized)>.85f);
+  order.special=me.Ready&&(type==1?threatened&&range<5:range<(type==2?7:10));
+  order.parry=level>0&&threatened&&range<4&&me.recovery<=0&&!order.special;
   return order;
  }
 }

@@ -10,14 +10,14 @@ object Get(string k)=>typeof(Flux.League).GetField(k,flags).GetValue(L);
 if(!Application.isPlaying||!L)return "idle";
 void Set(string name,object value)=>typeof(League).GetField(name,flags).SetValue(L,value);
 void Home()=>typeof(League).GetMethod("Home",flags).Invoke(L,new object[]{""});
-foreach(var path in new[]{"5TGB","5TYHN","4RTGHN"}){
+foreach(var path in new[]{"5B","TGB","5TGB","5TYHN","4RTGHN"}){
  foreach(var pair in new[]{(0f,1f),(.05f,1f),(.1f,1f),(.2f,.5f),(.4f,.25f)}){
-  if(!Ripcord.Decode(path,pair.Item1,out var check)||!Mathf.Approximately(check.Power,pair.Item2))
+  if(!Ripcord.Decode(path,pair.Item1,out var check)||!Mathf.Approximately(check.Power,pair.Item2*Mathf.Min(4,path.Length)/4f))
    throw new System.Exception($"Power mismatch {path} {pair.Item1}");
  }
 }
 foreach(var path in new[]{"TGB","RGN","HN","JV","YGV","TB","5B","4RV","6HN","5TYB","5GJHN","4N","6V"}){
- if(!Ripcord.Decode(path,.2f,out var shot)||!Mathf.Approximately(shot.Power,.5f))
+ if(!Ripcord.Decode(path,.2f,out var shot)||!Mathf.Approximately(shot.Power,.5f*Mathf.Min(4,path.Length)/4f))
   throw new System.Exception("Dropped key test "+path);
 }
 if(Ripcord.Decode("VN",.1f,out _)||Ripcord.Decode("5TG",.1f,out _)||Ripcord.Decode("5B",2.01f,out _))
@@ -72,3 +72,4 @@ try{
  Home();typeof(League).GetMethod("WatchLesson",flags).Invoke(L,null);
 }finally{InputSystem.RemoveDevice(test);}
 return string.Join(" / ",log);
+

@@ -13,9 +13,11 @@ using System.Threading.Tasks;
 namespace Flux {
 public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Final }
 [Serializable] public struct Frame {
+ public float charge,art,guard,recovery; public int counters;
  public Vector3 p; public float spin,lean,stress,cd; public bool burst,riding,boost;
- public Frame(Rotor a){p=a.P;spin=a.spin;lean=a.lean;stress=a.stress;cd=a.cd;burst=a.burst;riding=a.riding;boost=a.Boosted;}
+ public Frame(Rotor a){charge=a.charge;art=a.art;guard=a.guard;recovery=a.recovery;counters=a.counters;p=a.P;spin=a.spin;lean=a.lean;stress=a.stress;cd=a.cd;burst=a.burst;riding=a.riding;boost=a.Boosted;}
  public void Apply(Rotor a,bool snap){
+  a.charge=charge;a.art=art;a.guard=guard;a.recovery=recovery;a.counters=counters;
   a.transform.position=snap?p:Vector3.Lerp(a.transform.position,p,1-Mathf.Exp(-24*Time.unscaledDeltaTime));
   spin=Mathf.Clamp(spin,0,210);
   a.transform.Rotate(0,spin*Mathf.Rad2Deg*Time.deltaTime,0);
@@ -39,6 +41,9 @@ public sealed class Link:IDisposable {
  NetworkConnection peer;
  Task opening;
  bool disposed,connected;
+ static int onlineCount;
+ static bool previousBackground;
+ bool active;
  float last,next;
  string pending;
  public bool host {get;private set;}
@@ -54,6 +59,11 @@ public sealed class Link:IDisposable {
   pending=(input??"").Trim().ToUpperInvariant();
   if(!host&&string.IsNullOrEmpty(pending))throw new FormatException("참가 코드를 입력하세요.");
   last=Time.realtimeSinceStartup;
+  if(onlineCount++==0){
+   previousBackground=Application.runInBackground;
+   Application.runInBackground=true;
+  }
+  active=true;
   opening=StartRelay();
  }
  async Task StartRelay(){
@@ -72,9 +82,11 @@ public sealed class Link:IDisposable {
    data=allocation.ToRelayServerData("dtls");
   }
   if(disposed||!Application.isPlaying)return;
-  using var settings=new NetworkSettings(Allocator.Temp);
-  settings.WithRelayParameters(ref data);
-  driver=NetworkDriver.Create(settings);
+  var settings=new NetworkSettings(Allocator.Temp);
+  try{
+   settings.WithRelayParameters(ref data);
+   driver=NetworkDriver.Create(settings);
+  }finally{settings.Dispose();}
   pipeline=driver.CreatePipeline(typeof(FragmentationPipelineStage),typeof(ReliableSequencedPipelineStage));
   if(driver.Bind(NetworkEndpoint.AnyIpv4)!=0)throw new Exception("Relay bind");
   if(host){
@@ -127,7 +139,9 @@ public sealed class Link:IDisposable {
   next=now+.032f;
  }
  public void Dispose(){
+  if(disposed)return;
   disposed=true;Live=false;
+  if(active&&--onlineCount==0)Application.runInBackground=previousBackground;
   if(!driver.IsCreated)return;
   if(peer.IsCreated){driver.Disconnect(peer);driver.ScheduleFlushSend().Complete();}
   driver.Dispose();

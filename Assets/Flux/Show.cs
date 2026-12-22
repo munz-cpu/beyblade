@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace Flux {
 public partial class League {
- AudioClip strike,beep;
+ AudioClip strike,beep,surge;
  AudioSource source;
  ParticleSystem sparks;
  float volume=.62f,motion=.7f,angle,swap;
@@ -45,6 +45,7 @@ public partial class League {
   motion=PlayerPrefs.GetFloat("flux.shake",motion);
   source=GetComponent<AudioSource>();
   strike=Resources.Load<AudioClip>("Strike");
+  surge=Resources.Load<AudioClip>("Surge");
   beep=Resources.Load<AudioClip>("Pulse");
   sparks=GetComponent<ParticleSystem>();sparks.Stop();
   var emission=sparks.emission;emission.enabled=false;
@@ -115,10 +116,14 @@ public partial class League {
   Shader.SetGlobalVector("_FluxContact",new Vector4(a.P.x,a.P.z,0,1));
   Shader.SetGlobalVector("_FluxRival",b?new Vector4(b.P.x,b.P.z,0,1):Vector4.zero);
   void Draw(Rotor r){
-   r.Pose();if(stage==Stage.Fight)r.Blur(cam);r.trail.time=stage==Stage.Fight?(r.Boosted?.21f:r.spin*.00057f):0;
-   r.trail.startWidth=r.Boosted?.64f:.13f;
+   r.Pose();if(stage==Stage.Fight)r.Blur(cam);r.trail.time=stage==Stage.Fight?(r.Casting?.32f:r.Boosted?.21f:r.spin*.00057f):0;
+   r.trail.startWidth=r.Striking?.92f:r.Boosted?.64f:.13f;
   }
   Draw(a);if(b)Draw(b);
+  if(stage==Stage.Fight){
+   SignatureFX(a,ref first);
+   if(b)SignatureFX(b,ref second);
+  }
   BoostFx(a,cyan,ref wasBlue,ref blueStart,ref blueOrigin);
   if(b)BoostFx(b,gold,ref wasGold,ref goldStart,ref goldOrigin);
   arrow.position=(Guest?b:a).transform.position;arrow.rotation=Quaternion.Euler(0,(locked?user.aim:pull.Angle*(Guest?-1:1))+(Guest?180:0),0);

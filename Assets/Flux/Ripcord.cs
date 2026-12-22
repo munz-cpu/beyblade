@@ -5,6 +5,8 @@ namespace Flux {
 // Physical key positions, independent of keyboard language and IME state.
 public sealed class Ripcord {
  public const float Window=2f;
+ public const int MinimumKeys=2,FullKeys=4;
+ public int CountedKeys=>Mathf.Min(Path.Length,FullKeys);
  public const string Grid="1234567890QWERTYUIOPASDFGHJKL;ZXCVBNM,./";
  static readonly Key[] Keys={
   Key.Digit1,Key.Digit2,Key.Digit3,Key.Digit4,Key.Digit5,Key.Digit6,Key.Digit7,Key.Digit8,Key.Digit9,Key.Digit0,
@@ -66,7 +68,8 @@ public sealed class Ripcord {
   if(i<30)return false;
   Seconds=Mathf.Max(0,(float)(time-start));
   const float fullPowerSeconds=.1f;
-  Power=fullPowerSeconds/Mathf.Max(fullPowerSeconds,Seconds);
+  float speed=fullPowerSeconds/Mathf.Max(fullPowerSeconds,Seconds);
+  Power=speed*CountedKeys/FullKeys;
   Complete=true;return true;
  }
  public void Apply(ref Command cmd,bool guest){
@@ -75,7 +78,7 @@ public sealed class Ripcord {
  }
  public static bool Decode(string path,float seconds,out Ripcord shot){
   shot=null;
-  if(string.IsNullOrEmpty(path)||path.Length<2||path.Length>16||!(seconds>=0&&seconds<=Window))return false;
+  if(string.IsNullOrEmpty(path)||path.Length<MinimumKeys||path.Length>16||!(seconds>=0&&seconds<=Window))return false;
   var r=new Ripcord();
   for(int i=0;i<path.Length;i++)r.Press(path[i],seconds*i/(path.Length-1.0));
   if(!r.Complete||r.Path!=path)return false;
