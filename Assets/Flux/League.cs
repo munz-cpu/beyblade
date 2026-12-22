@@ -51,7 +51,7 @@ public partial class League:MonoBehaviour {
  void Home(string note=""){
   link?.Dispose();link=null;latest=null;Clean();epoch=eventId=0;
   if(tutorial)StopLesson();
-  tutorial=locked=rivalLocked=false;pull.Reset();stage=Stage.Menu;message=note;left=right=round=0;remote=default;
+  draggingShot=tutorial=locked=rivalLocked=false;pull.Reset();stage=Stage.Menu;message=note;left=right=round=0;remote=default;
   swap=0;user.ready=user.dash=user.special=practice=false;track.gameObject.SetActive(false);
   ShowKit();
  }
@@ -146,7 +146,8 @@ public partial class League:MonoBehaviour {
     if(showReplay)SkipReplay();else user.ready=true;
    }
   }
-  if((tutorial||stage==Stage.Aim)&&!locked&&pull.TryRelease(Now,!tutorial&&Remaining<=0))
+  if(draggingShot&&!tutorial&&stage==Stage.Aim&&Remaining<=0)ReleaseMouse(opened+Ripcord.Window);
+  if((tutorial||stage==Stage.Aim)&&!locked&&!draggingShot&&pull.TryRelease(Now,!tutorial&&Remaining<=0))
    CommitShot();
   if(link!=null){
    try{link.Tick(Read,Write);}
@@ -161,7 +162,7 @@ public partial class League:MonoBehaviour {
   Advance();
   if(stage==Stage.Count){
    int old=Mathf.CeilToInt(timer);timer-=Time.unscaledDeltaTime;
-   if(Mathf.CeilToInt(timer)!=old)Tone(.4f,timer<=0?2:1);
+   if(Mathf.CeilToInt(timer)!=old)Play(timer<=0?Sfx.Go:Sfx.Count,.39f);
    if(timer<=0){Change(Stage.Aim);OpenShot();}
   }else if(stage==Stage.Aim)ResolveShot();
   slow-=Time.unscaledDeltaTime;Time.timeScale=slow>0?(PerfectAge<rules.perfectSlowSeconds?.2f:.32f):1;
@@ -169,7 +170,7 @@ public partial class League:MonoBehaviour {
  Packet Write(){
   var p=new Packet{stage=stage,epoch=epoch,input=user};
   if(Guest){
-   if(stage==Stage.Aim&&locked){p.stroke=pull.Path;p.duration=pull.Seconds;}
+   if(stage==Stage.Aim&&locked){p.stroke=pull.Path;p.duration=pull.Seconds;p.drag=pull.Drag;}
    user.dash=user.special=false;return p;
   }
   p.left=left;p.right=right;p.round=round;p.clock=timer;p.result=result;p.scale=Time.timeScale;
@@ -181,7 +182,7 @@ public partial class League:MonoBehaviour {
   if(!Guest){
    if(p.epoch!=epoch||p.stage!=stage)return;
    if(stage==Stage.Aim){
-    if(!rivalLocked&&Now-opened<=Ripcord.Window+.24&&Ripcord.Decode(p.stroke,p.duration,out var shot)){
+    if(!rivalLocked&&Now-opened<=Ripcord.Window+.24&&Ripcord.Decode(p,out var shot)){
      shot.Apply(ref remote,true);rivalLocked=true;
     }
     return;

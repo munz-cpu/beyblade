@@ -38,7 +38,7 @@ public partial class League {
   if(rotor.Boosted&&stage==Stage.Fight){
    if(!was){
     stamp=Time.unscaledTime;start=point;Flash(point,tint,32,9);
-    Tone(.52f,1.9f);
+    Play(Sfx.Rail,.58f);
    }
    for(int k=0;k<3;k++){
     float phase=Time.time*40+2.0944f*k;

@@ -1,7 +1,13 @@
 using UnityEngine;
 namespace Flux {
 public partial class League {
- AudioClip strike,beep,surge;
+ enum Sfx {Menu,Fit,Count,Go,Launch,Dash,Rail,Special,Perfect,Deflect,Burst,Win,Lose,Light0,Light1,Hit0,Hit1,Heavy0,Heavy1}
+ AudioClip[] clips;
+ int hitVariant;
+ void Play(Sfx cue,float gain){
+  var clip=clips[(int)cue];
+  if(clip&&volume>0)source.PlayOneShot(clip,volume*gain);
+ }
  AudioSource source;
  ParticleSystem sparks;
  float volume=.62f,motion=.7f,angle,swap;
@@ -44,10 +50,9 @@ public partial class League {
   volume=PlayerPrefs.GetFloat("flux.sound",volume);
   motion=PlayerPrefs.GetFloat("flux.shake",motion);
   source=GetComponent<AudioSource>();
-  strike=Resources.Load<AudioClip>("Strike");
-  perfectChime=Resources.Load<AudioClip>("PerfectParry");
-  surge=Resources.Load<AudioClip>("Surge");
-  beep=Resources.Load<AudioClip>("Pulse");
+  source.pitch=1;
+  var names=System.Enum.GetNames(typeof(Sfx));
+  clips=System.Array.ConvertAll(names,n=>Resources.Load<AudioClip>("Audio/"+n));
   sparks=GetComponent<ParticleSystem>();sparks.Stop();
   var emission=sparks.emission;emission.enabled=false;
   var main=sparks.main;main.simulationSpace=ParticleSystemSimulationSpace.World;main.gravityModifier=2;
@@ -57,8 +62,7 @@ public partial class League {
   renderer.SetPropertyBlock(block);
  }
  void ReleaseFx(){Shader.SetGlobalVector("_FluxContact",Vector4.zero);Shader.SetGlobalVector("_FluxRival",Vector4.zero);if(font)Destroy(font);}
- void Tone(float gain,float pitch){source.pitch=pitch;source.PlayOneShot(beep,gain*volume);}
- void Won(bool win){Tone(.84f,win?1.65f:.61f);}
+ void Won(bool win){Play(win?Sfx.Win:Sfx.Lose,.43f);}
  void Hit(Vector3 pos,float force,bool boosted,ParryGrade grade){
   lastPoint=pos;lastForce=force;railHit=boosted;eventId++;
   parryHit=grade;
@@ -72,13 +76,15 @@ public partial class League {
    Flash(hitFocus,gold,62,17);Flash(hitFocus,cyan,42,11);
   }
   float intensity=Mathf.Clamp01(force/16);
-  source.pitch=1.42f-.7f*intensity;source.PlayOneShot(strike,volume*(.19f+.81f*intensity));
+  var impact=intensity<.32f?Sfx.Light0:intensity<.82f?Sfx.Hit0:Sfx.Heavy0;
+  hitVariant^=1;Play((Sfx)((int)impact+hitVariant),.23f+.57f*intensity);
   shake=intensity*(boosted?.125f:.025f);
   for(int i=0;i<8+intensity*32;i++){
    sparks.Emit(new ParticleSystem.EmitParams{position=pos+Vector3.up*(.65f+Track.Height(pos)),velocity=(Random.onUnitSphere+Vector3.up)*Random.Range(2,9),startLifetime=Random.Range(.13f,.46f),startColor=new Color(1,.53f,.07f),startSize=.045f},1);
   }
  }
  void LateUpdate(){
+  RawShotEvents(tutorial&&!keyLesson||stage==Stage.Aim&&!locked);
   arrow.gameObject.SetActive(stage==Stage.Aim);
   if(preview){
    if(!manualView)angle+=Time.deltaTime*19;
@@ -108,7 +114,7 @@ public partial class League {
   }
   BoostFx(a,cyan,ref wasBlue,ref blueStart,ref blueOrigin);
   if(b)BoostFx(b,gold,ref wasGold,ref goldStart,ref goldOrigin);
-  arrow.position=(Guest?b:a).transform.position;arrow.rotation=Quaternion.Euler(0,(locked?user.aim:pull.Angle*(Guest?-1:1))+(Guest?180:0),0);
+  arrow.position=(Guest?b:a).transform.position;arrow.rotation=Quaternion.Euler(0,(locked?user.aim:(draggingShot?dragPreview.Angle:pull.Angle)*(Guest?-1:1))+(Guest?180:0),0);
   shake=Mathf.MoveTowards(shake,0,Time.unscaledDeltaTime*.95f);
   BattleCamera();
  }

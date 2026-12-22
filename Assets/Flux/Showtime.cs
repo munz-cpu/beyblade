@@ -4,7 +4,7 @@ public partial class League {
  static readonly string[] arts={"홍련 관통","빙결 반사","폭풍의 눈","섬광 추격"};
  static readonly string[] tipsArt={"예열 후 일직선 돌파","충격 흡수 후 반격","주변 상대를 끌어당김","측면 돌파 후 재조준"};
  static readonly Color[] inks={new(1,.28f,.12f),new(.22f,.78f,1),new(.35f,1,.45f),new(.88f,.4f,1)};
- struct Cue { public float previous;public int blocks; }
+ struct Cue { public float previous,lastCd;public int blocks; }
  Cue first,second;
  float bannerAt;
  int bannerStyle;
@@ -14,15 +14,17 @@ public partial class League {
   var p=r.model.position+Vector3.up*.55f;
   var color=inks[r.style];
   bool counter=r.counters!=cue.blocks;
+  if(r.cd>cue.lastCd+.2f&&!r.Boosted)Play(Sfx.Dash,.41f);
+  cue.lastCd=r.cd;
   if(r.art>cue.previous||counter){
    bannerAt=Time.unscaledTime;bannerStyle=r.style;rivalBanner=(r==a)==Guest;parried=counter;bannerGrade=r.lastParry;
-   if(!counter){Flash(p,color,54,12);source.pitch=1;source.PlayOneShot(surge,.81f*volume);}
-   else if(bannerGrade==ParryGrade.None){Flash(p,Color.white,54,12);Tone(.65f,2);}
+   if(!counter){Flash(p,color,54,12);Play(Sfx.Special,.64f);}
+   else if(bannerGrade==ParryGrade.None){Flash(p,Color.white,54,12);Play(Sfx.Deflect,.57f);}
   }
 
   float age=1.2f-r.art;
   if(r.Striking&&((r.style==0&&cue.previous>.74f)||(r.style==3&&cue.previous>=.48f&&r.art<.48f))){
-   Flash(p,color,44,18);Tone(.74f,1.83f);
+   Flash(p,color,44,18);Play(Sfx.Rail,.56f);
   }
   cue.previous=r.art;cue.blocks=r.counters;
   if(!r.Casting)return;
@@ -50,11 +52,11 @@ public partial class League {
   Box(45,659,259,6,rule);
   Box(45,659,259*me.charge,6,me.Ready?lemon:muted);
   var foe=Guest?a:b;
-  if(foe&&foe.Ready)Text(470,64,340,"상대 필살기 준비   /   "+arts[foe.style],16,gold,true);
+  if(foe&&foe.Ready){Box(498,62,284,32,panel);Text(498,62,284,"상대 준비 완료    "+arts[foe.style],16,coral,true);}
   float t=Time.unscaledTime-bannerAt;
   if(t<0||t>.83f)return;
   if(parried&&bannerGrade==ParryGrade.Partial){
-   if(t<.5f){Box(516,106,248,39,panel);Text(516,108,248,(rivalBanner?"RIVAL":"YOU")+"   /   부분 패링",19,gold,true);}
+   if(t<.5f){Box(516,106,248,39,panel);Text(516,108,248,(rivalBanner?"상대":"나")+"    부분 패링",19,gold,true);}
    return;
   }
   float fade=Mathf.Clamp01((.83f-t)*5);
@@ -74,9 +76,9 @@ public partial class League {
   GUI.matrix=saved*Matrix4x4.Translate(new Vector3(0,-54,0));
   float x=640-290*Mathf.Pow(Mathf.Clamp01(1-t*8),3);
   GUI.matrix=GUI.matrix*Matrix4x4.Translate(new Vector3(x,156))*Matrix4x4.Rotate(Quaternion.Euler(0,0,-4))*Matrix4x4.Translate(new Vector3(-x,-156));
-  Box(x-218,117,436,74,new Color(.025f,.04f,.09f,.91f*fade));
+  Box(x-218,117,436,74,new Color(coal.r,coal.g,coal.b,.95f*fade));
   Box(x-238,113,422,4,accent);Box(x-173,191,410,4,accent);
-  Text(x-206,135,118,rivalBanner?"RIVAL":"YOU",19,accent,true);
+  Text(x-206,135,118,rivalBanner?"상대":"나",19,accent,true);
   Text(x-87,121,293,parried?(bannerGrade==ParryGrade.Perfect?"완벽 패링":bannerGrade==ParryGrade.Partial?"부분 패링":"빙결 반사"):arts[bannerStyle],36,new Color(1,1,1,fade),true);
   GUI.matrix=saved;
  }

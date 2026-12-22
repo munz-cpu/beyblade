@@ -46,7 +46,7 @@ public partial class League {
   if(!a.burst&&(!b||!b.burst))return;
   if(a.burst)Flash(Back(0).blue.p+Vector3.up*.5f,cyan,62,11);
   if(b&&b.burst)Flash(Back(0).orange.p+Vector3.up*.5f,gold,62,11);
-  source.pitch=.73f;source.PlayOneShot(strike,volume);
+  Play(Sfx.Burst,.78f);
  }
  void SkipReplay(){
   showReplay=false;scoreFlash=Time.unscaledTime;

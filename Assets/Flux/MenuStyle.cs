@@ -29,7 +29,7 @@ public partial class League {
  }
  bool Tap(Rect rect){
   if(!GUI.Button(rect,GUIContent.none,GUIStyle.none))return false;
-  Tone(.2f,1.4f);return true;
+  Play(Sfx.Menu,.19f);return true;
  }
  bool Tab(float x,float y,float w,string name,bool selected,float height=40){
   var rect=new Rect(x,y,w,height);

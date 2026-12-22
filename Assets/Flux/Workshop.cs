@@ -35,8 +35,8 @@ public partial class League {
    if(GUI.Button(new Rect(x,y,113,51),GUIContent.none,GUIStyle.none)&&swap<=0){
     selected=i;
     var kit=user.kit;kit.Select(slot,i);RestorePaint(ref kit,slot);
-    if(lockedPart||i==equipped){library.Fit(display,kit,rules);Tone(.25f,1.2f);}
-    else{pending=kit;swap=1;replaced=false;Tone(.23f,1.5f);}
+    if(lockedPart||i==equipped){library.Fit(display,kit,rules);Play(Sfx.Menu,.2f);}
+    else{pending=kit;swap=1;replaced=false;Play(Sfx.Fit,.32f);}
    }
   }
   Text(65,476,365,PartName(slot,selected)+"    "+(Rank<Requirement(slot,selected)?"미리보기":"장착 중"),19,paper);

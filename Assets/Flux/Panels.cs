@@ -53,7 +53,8 @@ public partial class League {
    else if(stage==Stage.Options){
     volume=Slider("효과음",173,volume*100,0,100,"%")/100;
     motion=Slider("카메라 흔들림",261,motion*100,0,100,"%")/100;
-    Text(65,353,370,"조작",21);
+    Text(65,335,370,"조작",21);
+    Text(65,366,395,"아래로 드래그    발사 · 키보드도 가능",17,muted);
     Text(65,403,380,"좌클릭 유지     이동 · 외곽 레일 주행",17,muted);
     Text(65,445,380,"우클릭             돌진 · 맞돌진 패링",17,muted);
     Text(65,487,380,"스페이스          필살기",17,muted);
@@ -113,7 +114,7 @@ public partial class League {
   if(below)top=y+offset+10;
   Box(x-33,top-2,66,29,panel);
   Box(x-31,top,62,25,color);
-  Text(x-32,top-3,64,"YOU",16,panel,true);
+  Text(x-32,top-4,64,"나",17,coal,true);
   for(int i=0;i<6;i++)Box(x-9+i*1.5f,top+(below?-2-i*1.5f:25+i*1.5f),18-i*3,2,color);
  }
  string FinishName()=>result.Replace("BURST FINISH","버스트").Replace("SPIN FINISH","회전 정지").Replace("BLUE",Guest?"상대":"나").Replace("GOLD",Guest?"나":"상대").Replace("DRAW","무승부");
@@ -121,16 +122,18 @@ public partial class League {
   if(stage==Stage.Fight)PerfectBurst(scale);
   Meter(a,28,left,lemon,!Guest);if(b)Meter(b,899,right,coral,Guest);
   if(stage==Stage.Fight||stage==Stage.Count||stage==Stage.Aim)PlayerTag(scale);
-  Text(470,30,340,practice?"연습":"라운드 "+round,20,paper,true);
+  if(stage!=Stage.Aim||draggingShot)Text(470,30,340,practice?"연습":"라운드 "+round,20,paper,true);
   if(stage==Stage.Count||stage==Stage.Aim)DrawShot();
   else if(stage==Stage.Fight){
    DrawDestination(scale);DrawParry(scale);ArtHud(Guest?b:a);
    var mine=Guest?b:a;
    if(mine.Boosted||mine.riding){
     Box(435,591,410,42,panel);
-    Text(435,594,410,mine.Boosted?"RAIL DASH":mine.RailReady?"우클릭   /   레일 강습":"레일 주행",20,lemon,true);
+    Text(435,594,410,mine.Boosted?"레일 강습":mine.RailReady?"우클릭으로 레일 강습":"레일 주행",20,lemon,true);
    }
-   if(Time.unscaledTime<shotFeedback)Text(390,96,500,Readout(),20,paper,true);
+   if(Time.unscaledTime<shotFeedback&&Time.unscaledTime-bannerAt>.83f){
+    Box(437,92,406,43,panel);Text(437,96,406,Readout(),18,lemon,true);
+   }
    var cd=(Guest?b:a).cd;
    Box(1015,606,236,46,panel);
    Text(1029,611,210,cd>0?"돌진    "+cd.ToString("0.0")+"초":"우클릭    돌진 · 패링",17,cd>0?muted:paper,true);
@@ -164,3 +167,4 @@ public partial class League {
  }
 }
 }
+

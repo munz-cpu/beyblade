@@ -13,13 +13,18 @@ public partial class League {
  static double Now=>Time.realtimeSinceStartupAsDouble;
  float Remaining=>Mathf.Max(0,Ripcord.Window-(float)(Now-opened));
  void OnEnable()=>InputSystem.onEvent+=Listen;
- void OnDisable()=>InputSystem.onEvent-=Listen;
+ void OnDisable(){
+  InputSystem.onEvent-=Listen;
+  RawShotEvents(false);
+ }
 
  // Read individual press timestamps so a fast pass between frames still counts.
  void Listen(InputEventPtr e,InputDevice device){
-  if(!(device is Keyboard)||(!tutorial&&stage!=Stage.Aim)||locked)return;
+  if((!tutorial&&stage!=Stage.Aim)||locked)return;
   if(!e.IsA<StateEvent>()&&!e.IsA<DeltaStateEvent>())return;
   if(!tutorial&&(e.time<opened||e.time>opened+Ripcord.Window))return;
+  if(device is Mouse mouse){ListenMouse(mouse,e);return;}
+  if(!(device is Keyboard)||draggingShot)return;
   // Keyboard state reports can contain several new presses in hardware scan order.
   // Process the upper rows first even if the bottom key appears first in the report.
   ulong pressed=0;
@@ -30,6 +35,7 @@ public partial class League {
   }
   for(int i=0;pressed!=0;pressed>>=1,i++){
    if((pressed&1)==0)continue;
+   if(tutorial)keyLesson=true;
    bool done=pull.Press(Ripcord.Grid[i],e.time);
    if(tutorial&&watching&&pull.Path.Length>0)StopLesson();
    if(!done)continue;
@@ -38,12 +44,13 @@ public partial class League {
   }
  }
  void CommitShot(){
-  if(tutorial){Tone(.38f,.85f+pull.Power);return;}
+  Play(Sfx.Launch,.32f+.45f*pull.Power);
+  if(tutorial)return;
   pull.Apply(ref user,Guest);locked=true;
-  Tone(.5f,1+pull.Power);
+
  }
  void OpenShot(){
-  opened=Now;pull.Reset();locked=rivalLocked=false;
+  RawShotEvents(true);draggingShot=false;opened=Now;pull.Reset();locked=rivalLocked=false;
   user.aim=0;user.power=0;user.tilt=0;
   timer=Ripcord.Window;
  }
@@ -68,17 +75,10 @@ public partial class League {
  }
  string Readout(){
   string direction=pull.Angle==0?"직진":pull.Angle>0?"오른쪽":"왼쪽";
+  if(pull.MouseShot)return $"{direction}   {Mathf.Abs(pull.Angle):0}°      파워 {pull.Power:P0}";
   return $"{direction}   {Mathf.Abs(pull.Angle):0}°   {pull.CountedKeys}키   {pull.Seconds:0.00}초   파워 {pull.Power:P0}";
  }
- void DrawShot(){
-  bool count=stage==Stage.Count;
-  Box(416,246,448,191,panel);
-  string title=count?Mathf.CeilToInt(timer).ToString():locked?"발사 준비":Remaining<=0?"시간 종료":"SHOOT";
-  Text(416,256,448,title,55,lemon,true);
-  Text(416,335,448,count?"키보드를 위에서 아래로 쓸어내리세요":locked?Readout():$"{Remaining:0.00}초    {pull.Path}",19,paper,true);
-  Text(416,381,448,locked?"상대 대기 중":"2키부터 발사 · 4키로 최대 출력",16,muted,true);
-  if(!count)Box(416,433,448*Remaining/Ripcord.Window,4,lemon);
- }
+ void DrawShot()=>ShotOverlay();
  bool watching,stepping;
  double nextStep;
  // Some editor backends prepare frame zero but leave silent video paused.
@@ -97,7 +97,10 @@ public partial class League {
  }
  UnityEngine.Video.VideoPlayer demo;
  void WatchLesson(){
-  tutorial=true;locked=false;pull.Reset();watching=true;
+  RawShotEvents(true);tutorial=true;keyLesson=false;draggingShot=false;locked=false;pull.Reset();StopLesson();
+ }
+ void KeyboardLesson(){
+  keyLesson=true;draggingShot=false;pull.Reset();watching=true;
   demo=GetComponent<UnityEngine.Video.VideoPlayer>();
   if(!demo||!demo.clip){watching=false;return;}
   demo.Stop();stepping=false;nextStep=Now+.25;demo.Play();
@@ -107,21 +110,25 @@ public partial class League {
   watching=false;
  }
  void Lesson(){
-  Box(108,18,1064,684,panel);Box(108,18,1064,4,lemon);
-  Text(140,37,610,"슛 튜토리얼",29,lemon);
-  Text(805,44,335,watching?"자동 재생    /    키를 눌러 따라 하기":"직접 연습    /    시간 제한 없음",17,muted,true);
-  Text(140,91,1000,"아래로 빠르게 쓱!  0.1초 기준 2키 50% · 3키 75% · 4키 이상 100%",18);
-  var screen=new Rect(140,143,1000,400);
-  if(watching&&demo&&demo.texture)GUI.DrawTexture(screen,demo.texture,ScaleMode.ScaleToFit,false);
-  else if(watching)Text(140,320,1000,"시범 준비 중",23,lemon,true);
-  else LiveKeys();
-  Text(140,554,1000,"2초 안에 2키 이상 입력하세요. 맨 아래 줄에 닿지 않아도 손을 멈추면 발사됩니다.",18,Color.white,true);
-  if(Button(140,615,224,"메인 메뉴")){Home();return;}
-  if(Button(382,615,220,"시범 다시 보기"))WatchLesson();
-  if(Button(620,615,236,watching?"직접 따라 하기":"입력 지우기")){
-   StopLesson();pull.Reset();
+  Box(108,18,1064,684,coal);
+  Text(140,40,414,"슛 연습",32,paper);
+  if(Tab(738,46,200,"마우스",!keyLesson)&&keyLesson)WatchLesson();
+  if(Tab(938,46,200,"키보드",keyLesson)&&!keyLesson)KeyboardLesson();
+  if(!keyLesson)MouseLesson();
+  else{
+   Text(140,97,1000,"0.1초 기준    2키 50%     3키 75%     4키 이상 100%",17,muted);
+   var screen=new Rect(140,143,1000,400);
+   if(watching&&demo&&demo.texture)GUI.DrawTexture(screen,demo.texture,ScaleMode.ScaleToFit,false);
+   else if(watching)Text(140,320,1000,"시범 준비 중",23,lemon,true);
+   else LiveKeys();
   }
-  if(Button(874,615,266,"실전 연습   /   2초",true)){StopLesson();tutorial=false;Begin(true);}
+  Text(140,554,1000,keyLesson?"위에서 아래로 2키 이상 쓸어내리세요. 마지막 줄이 빠져도 발사됩니다.":"실전에서는 2초 안에 발사하세요. 화면 높이의 약 3분의 1을 0.16초 안에 당기면 최대 출력입니다.",17,muted,true);
+  if(Button(140,615,190,"메인 메뉴")){Home();return;}
+  if(keyLesson&&Button(348,615,208,"시범 다시 보기"))KeyboardLesson();
+  if(Button(597,615,240,watching?"직접 따라 하기":"다시 연습")){
+   StopLesson();pull.Reset();draggingShot=false;
+  }
+  if(Button(874,615,266,"실전 연습",true)){StopLesson();draggingShot=tutorial=false;Begin(true);}
  }
  void LiveKeys(){
   Box(140,143,1000,400,coal);

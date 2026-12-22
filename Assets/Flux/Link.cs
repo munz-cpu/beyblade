@@ -36,6 +36,7 @@ public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Fina
  public float clock,force,scale;
  public string result,stroke;
  public float duration;
+ public Vector2 drag;
  public Vector3 point;
 }
 public sealed class Link:IDisposable {

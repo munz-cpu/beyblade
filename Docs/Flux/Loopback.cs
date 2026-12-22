@@ -5,12 +5,12 @@ using(var guest=new Flux.Link()){
 host.Open("",true);
 var h=new Flux.Packet{stage=Flux.Stage.Room,scale=1};
 var g=new Flux.Packet{stage=Flux.Stage.Room,scale=1};
-g.input.kit.b=2;g.input.ready=true;g.input.special=true;h.a.charge=.73f;h.b.counters=3;h.parryHit=Flux.ParryGrade.Perfect;
+g.drag=new Vector2(-.12f,.34f);g.duration=.15f;g.input.kit.b=2;g.input.ready=true;g.input.special=true;h.a.charge=.73f;h.b.counters=3;h.parryHit=Flux.ParryGrade.Perfect;
 h.winner=-1;h.a.burst=true;h.b.stress=10;h.scale=.2f;h.result=new string('a',2400);
 bool joined=false,received=false,returned=false;
 float start=Time.realtimeSinceStartup;
 while(Time.realtimeSinceStartup-start<55){
- host.Tick(p=>received=p.input.special&&p.input.ready&&p.input.kit.b==2,()=>h);
+ host.Tick(p=>received=Flux.Ripcord.Decode(p,out var drag)&&drag.Angle<0&&drag.Power==1&&p.input.special&&p.input.ready&&p.input.kit.b==2,()=>h);
  if(host.code!=null&&!joined){
   guest.Open(host.code.ToLowerInvariant(),false);joined=true;
  }
@@ -20,6 +20,7 @@ while(Time.realtimeSinceStartup-start<55){
 }
 return $"Timeout joined={joined} host={received} guest={returned}";
 }
+
 
 
 

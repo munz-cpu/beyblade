@@ -32,7 +32,7 @@ public sealed class Ripcord {
  }
  public static int Index(Key key)=>System.Array.IndexOf(Keys,key);
  public void Reset(){
-  Path="";Complete=false;Seconds=Angle=Power=0;last=-1;lateral=0;straight=true;
+  Drag=Vector2.zero;Path="";Complete=false;Seconds=Angle=Power=0;last=-1;lateral=0;straight=true;
  }
  public bool Press(Key key,double time){
   int i=Index(key);
@@ -79,6 +79,23 @@ public sealed class Ripcord {
   float speed=fullPowerSeconds/Mathf.Max(fullPowerSeconds,Seconds);
   Power=speed*CountedKeys/FullKeys;
   Complete=true;return true;
+ }
+ public Vector2 Drag {get;private set;}
+ public bool MouseShot=>Drag.y>0;
+ public bool SetDrag(Vector2 drag,float seconds){
+  if(!(drag.y>=.05f&&drag.y<=1.1f&&Mathf.Abs(drag.x)<=4&&seconds>=0&&seconds<=Window))return false;
+  Reset();Drag=drag;Seconds=seconds;
+  Angle=Mathf.Abs(drag.x)<.012f?0:Mathf.Clamp(Mathf.Atan2(drag.x,drag.y)*Mathf.Rad2Deg,-56,56);
+  float distance=Mathf.Clamp01(drag.y/.32f);
+  float speed=Mathf.Clamp01(drag.y/Mathf.Max(.01f,seconds)/2);
+  Power=distance*(.28f+.72f*speed);
+  Complete=true;
+  return true;
+ }
+ public static bool Decode(Packet p,out Ripcord shot){
+  if(p.drag==Vector2.zero)return Decode(p.stroke,p.duration,out shot);
+  shot=new Ripcord();
+  return string.IsNullOrEmpty(p.stroke)&&shot.SetDrag(p.drag,p.duration);
  }
  public void Apply(ref Command cmd,bool guest){
   cmd.aim=guest?-Angle:Angle;

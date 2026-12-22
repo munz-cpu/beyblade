@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace Flux {
 public partial class League {
- AudioClip perfectChime;
+
  ParryGrade parryHit;
  float perfectAt=-10;
  Vector3 perfectPoint;
@@ -11,7 +11,7 @@ public partial class League {
   Vector3 center=pos+Vector3.up*(Track.Height(pos)+.62f);
   if(grade==ParryGrade.Partial){
    Flash(center,gold,20,7);
-   source.pitch=1.24f;source.PlayOneShot(strike,volume*.47f);
+   Play(Sfx.Deflect,.48f);
    return;
   }
   perfectAt=Time.unscaledTime;
@@ -19,7 +19,7 @@ public partial class League {
   slow=rules.perfectSlowSeconds;
   shake=.12f;
   source.pitch=1;
-  source.PlayOneShot(perfectChime,volume);
+  Play(Sfx.Perfect,.87f);
   Flash(center,Color.white,48,23);
   Flash(center,cyan,62,13);
   Flash(center,new Color(.38f,.42f,1),36,8);
