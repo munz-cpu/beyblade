@@ -7,10 +7,10 @@ public partial class Rotor {
  Vector3 line;
  public bool Casting=>art>0;
  public bool Blocking=>guard>0||(Casting&&style==1);
- public bool Striking=>Casting&&((style==0&&art<=.74f)||(style==3&&(art>.78f||art<.48f)));
+ public bool Striking=>Casting&&style==0&&art<=.74f;
  public bool Ready=>charge>=1&&spin>8&&!Casting&&guard<=0;
  void ResetArt(int index){
-  style=index%4;
+  style=index;
   charge=rules.initialCharge;
   lastParry=ParryGrade.None;consumed=false;remoteVelocity=Vector3.zero;
   counters=0;art=guard=0;
@@ -28,7 +28,7 @@ public partial class Rotor {
    rail=1.2f;
    line=foe?(foe.P+foe.V*.1f-P).normalized:u.Move.normalized;
    if(line.sqrMagnitude<.01f)line=V.sqrMagnitude>.01f?V.normalized:Vector3.forward;
-   if(style==3)body.linearVelocity=Quaternion.Euler(0,55,0)*line*19;
+
   }
   if(!Casting)return;
   switch(style){
@@ -39,21 +39,6 @@ public partial class Rotor {
    case 1:
     body.AddForce(-V*9,ForceMode.Acceleration);
     lean=Mathf.MoveTowards(lean,0,dt*38);
-    break;
-   case 2:
-    if(foe&&!(foe.Casting&&foe.style==1)){
-     var delta=P-foe.P;
-     if(delta.magnitude<rules.vortexRadius)
-      foe.body.AddForce((delta.normalized*37+Vector3.Cross(Vector3.up,delta.normalized)*12),ForceMode.Acceleration);
-    }
-    body.AddForce(-V*3,ForceMode.Acceleration);
-    break;
-   case 3:
-    if(art<=.78f&&art>.48f)body.AddForce(-V*14,ForceMode.Acceleration);
-    if(before>.48f&&art<=.48f){
-     if(foe)line=(foe.P+foe.V*.08f-P).normalized;
-     body.linearVelocity=line*rules.railDash;
-    }
     break;
   }
  }
@@ -66,9 +51,10 @@ public partial class Rotor {
    return shock*(lastParry==ParryGrade.Partial?.55f:.13f);
   }
   if(foe.Blocking)return shock*(foe.Casting?2.15f:foe.Timing==ParryGrade.Perfect?1.56f:1);
-  if(foe.Striking)return shock*(foe.style==0?1.85f:1.46f);
-  if(Striking||Casting&&style==2)return shock*.4f;
+  if(foe.Striking)return shock*1.85f;
+  if(Striking)return shock*.4f;
   return shock;
  }
 }
 }
+

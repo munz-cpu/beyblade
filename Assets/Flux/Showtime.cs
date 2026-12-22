@@ -1,9 +1,9 @@
 using UnityEngine;
 namespace Flux {
 public partial class League {
- static readonly string[] arts={"홍련 관통","빙결 반사","폭풍의 눈","섬광 추격"};
- static readonly string[] tipsArt={"예열 후 일직선 돌파","충격 흡수 후 반격","주변 상대를 끌어당김","측면 돌파 후 재조준"};
- static readonly Color[] inks={new(1,.28f,.12f),new(.22f,.78f,1),new(.35f,1,.45f),new(.88f,.4f,1)};
+ static readonly string[] arts={"홍련 관통","빙결 반사"};
+
+ static readonly Color[] inks={new(1,.28f,.12f),new(.22f,.78f,1)};
  struct Cue { public float previous,lastCd;public int blocks; }
  Cue first,second;
  float bannerAt;
@@ -23,16 +23,16 @@ public partial class League {
   }
 
   float age=1.2f-r.art;
-  if(r.Striking&&((r.style==0&&cue.previous>.74f)||(r.style==3&&cue.previous>=.48f&&r.art<.48f))){
+  if(r.Striking&&cue.previous>.74f){
    Flash(p,color,44,18);Play(Sfx.Rail,.56f);
   }
   cue.previous=r.art;cue.blocks=r.counters;
   if(!r.Casting)return;
   if(r.Blocking)color=cyan;
-  float radius=r.Blocking?1.15f:r.style==2?rules.vortexRadius*.74f:r.Striking?.84f:2.25f;
+  float radius=r.Blocking?1.15f:r.Striking?.84f:2.25f;
   for(int j=0;j<3;j++){
    float f=Mathf.Repeat((r.Casting?age:Time.time)*1.8f+j/3f,1);
-   float size=r.Blocking?radius:r.style==2||!r.Striking?radius*(1-f):radius*(1+f);
+   float size=r.Blocking?radius:!r.Striking?radius*(1-f):radius*(1+f);
    var center=p+Vector3.up*(r.Blocking?j*.34f:f*.5f);
    var q=Quaternion.Euler(r.Blocking?j*55:12,Time.time*245+j*60,0);
    Color c=j==1?Color.white:color;c.a=.8f-.48f*f;
@@ -41,7 +41,7 @@ public partial class League {
    for(int k=0;k<3;k++){
     var radial=q*Quaternion.Euler(0,k*120,0)*Vector3.forward;
     sparks.Emit(new ParticleSystem.EmitParams{position=center+radial*size,
-     velocity=Vector3.Cross(Vector3.up,radial)*6+Vector3.up*3-radial*(r.style==2?8:1),
+     velocity=Vector3.Cross(Vector3.up,radial)*6+Vector3.up*3-radial,
      startSize=.105f,startLifetime=.19f,startColor=c},1);
    }
   }

@@ -56,9 +56,20 @@ public partial class League {
  }
  void DrawMouseShot(){
   if(!draggingShot)return;
-  DrawPull(UiPoint(originPixel),UiPoint(tipPixel));
+  var origin=UiPoint(originPixel);
+  var tip=UiPoint(tipPixel);
+  Line(origin.x,origin.y,tip.x,tip.y,4,muted);
+  Box(origin.x-5,origin.y-5,10,10,paper);
+  Box(tip.x-6,tip.y-6,12,12,lemon);
   dragPreview.Reset();
   dragPreview.SetDrag(PullVector,Mathf.Clamp((float)(Now-dragStart),0,Ripcord.Window));
+  if(dragPreview.Complete&&!tutorial){
+   var top=Guest?b:a;
+   float rad=dragPreview.Angle*Mathf.Deg2Rad;
+   var start=UiPoint(cam.WorldToScreenPoint(top.transform.position+Vector3.up*.55f));
+   var dir=new Vector2(Mathf.Sin(rad),(Guest?1:-1)*Mathf.Cos(rad));
+   DrawPull(start,start+dir*(46+142*dragPreview.Power));
+  }
   float x=tutorial?730:440,y=tutorial?320:575;
   Box(x,y,400,78,panel);
   string angle=dragPreview.Angle==0?"직진":(dragPreview.Angle>0?"오른쪽 ":"왼쪽 ")+Mathf.Abs(dragPreview.Angle).ToString("0")+"°";
@@ -80,7 +91,7 @@ public partial class League {
  void ShotOverlay(){
   bool count=stage==Stage.Count;
   float fraction=count?timer-Mathf.Ceil(timer)+1:Remaining/Ripcord.Window;
-  if(!draggingShot&&!locked){
+  if(count||!draggingShot&&!locked){
    ShotDial(fraction);
    if(count)Text(563,306,154,Mathf.CeilToInt(timer).ToString(),79,paper,true);
    else if(pull.Path.Length>0)Text(566,336,148,pull.Path,21,paper,true);
@@ -105,13 +116,14 @@ public partial class League {
    float t=Mathf.Repeat(Time.unscaledTime*.51f,1);
    float f=Mathf.SmoothStep(0,1,(t-.18f)/.32f);
    Vector2 start=new Vector2(404,222),end=start+new Vector2(76,232)*f;
-   DrawPull(start,end);
+   Line(start.x,start.y,end.x,end.y,4,muted);
+   DrawPull(start,start+(start-end)*.29f);
    Box(end.x-18,end.y-14,36,53,paper);
    Box(end.x-15,end.y-11,14,21,t<.55f?lemon:muted);
    Box(end.x+1,end.y-11,14,21,rule);
    Text(670,224,408,"왼쪽 버튼으로 당기고 놓기",24,paper);
    Text(670,285,425,"길고 빠르게 내릴수록 강해집니다.",18,muted);
-   Text(670,324,425,"대각선으로 내리면 그쪽으로 발사됩니다.",18,muted);
+   Text(670,324,425,"오른쪽 아래로 당기면 왼쪽 위로 나갑니다.",18,muted);
    Text(670,396,440,pull.MouseShot?Readout():"여기서 직접 드래그해 보세요",20,lemon);
   }else DrawMouseShot();
  }

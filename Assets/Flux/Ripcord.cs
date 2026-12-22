@@ -85,9 +85,10 @@ public sealed class Ripcord {
  public bool SetDrag(Vector2 drag,float seconds){
   if(!(drag.y>=.05f&&drag.y<=1.1f&&Mathf.Abs(drag.x)<=4&&seconds>=0&&seconds<=Window))return false;
   Reset();Drag=drag;Seconds=seconds;
-  Angle=Mathf.Abs(drag.x)<.012f?0:Mathf.Clamp(Mathf.Atan2(drag.x,drag.y)*Mathf.Rad2Deg,-56,56);
-  float distance=Mathf.Clamp01(drag.y/.32f);
-  float speed=Mathf.Clamp01(drag.y/Mathf.Max(.01f,seconds)/2);
+  Angle=Mathf.Clamp(Mathf.Atan2(-drag.x,drag.y)*Mathf.Rad2Deg,-56,56);
+  float length=drag.magnitude;
+  float distance=Mathf.Clamp01(length/.32f);
+  float speed=Mathf.Clamp01(length/Mathf.Max(.01f,seconds)/2);
   Power=distance*(.28f+.72f*speed);
   Complete=true;
   return true;
@@ -99,7 +100,7 @@ public sealed class Ripcord {
  }
  public void Apply(ref Command cmd,bool guest){
   cmd.aim=guest?-Angle:Angle;
-  cmd.power=Power;cmd.tilt=3+Mathf.Abs(Angle)*.24f;
+  cmd.mouseShot=MouseShot;cmd.power=Power;cmd.tilt=3+Mathf.Abs(Angle)*.24f;
  }
  public static bool Decode(string path,float seconds,out Ripcord shot){
   shot=null;

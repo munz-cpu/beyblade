@@ -30,7 +30,7 @@ try{
  Send(.45f,.72f,true);Send(.55f,.39f,false);
  await System.Threading.Tasks.Task.Delay(140);
  var pull=(Ripcord)Get("pull");
- if(!pull.MouseShot||pull.Angle<=0)throw new System.Exception("tutorial");
+ if(!pull.MouseShot||pull.Angle>=0)throw new System.Exception("tutorial");
  Call("Home","");
  foreach(float dx in new[]{0f,-.12f,.12f}){
   L.Begin(true);Set("timer",.02f);
@@ -43,7 +43,7 @@ try{
   Send(.45f+dx,.41f,false);
   await System.Threading.Tasks.Task.Delay(170);
   var shot=(Command)Get("user");
-  if((Stage)Get("stage")!=Stage.Fight||!pull.MouseShot||Mathf.Sign(dx)!=Mathf.Sign(shot.aim))throw new System.Exception($"drag {Get("originPixel")} {Get("tipPixel")} {dx} {Get("stage")} {pull.Angle}");
+  if((Stage)Get("stage")!=Stage.Fight||!pull.MouseShot||Mathf.Sign(-dx)!=Mathf.Sign(shot.aim))throw new System.Exception($"drag {Get("originPixel")} {Get("tipPixel")} {dx} {Get("stage")} {pull.Angle}");
   var p=JsonUtility.FromJson<Packet>(JsonUtility.ToJson(new Packet{drag=pull.Drag,duration=pull.Seconds}));
   if(!Ripcord.Decode(p,out var guest)||guest.Power!=shot.power)throw new System.Exception("packet");
   log+=$"{shot.aim:F1}° {shot.power:P0} ";
@@ -53,4 +53,3 @@ try{
 await System.Threading.Tasks.Task.Delay(100);
 if(InputSystem.settings.disableRedundantEventsMerging!=raw)throw new System.Exception("restore");
 return log;
-

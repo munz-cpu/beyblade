@@ -36,7 +36,7 @@ public class FluxRules : ScriptableObject {
  [Range(.1f,.5f)] public float perfectSlowSeconds=.29f;
  [Range(.02f,.24f)] public float perfectWindow=.09f;
  [Min(.3f)] public float parryWarning=.72f;
- [Min(1)] public float vortexRadius=8;
+
  [Header("Arenas")]
  [Range(5,20)] public float bumperKick=14;
  [Range(2,20)] public float currentForce=10;
@@ -55,16 +55,16 @@ public class FluxRules : ScriptableObject {
  [Range(0,1)] public float blur=.7f;
 }
 [System.Serializable] public struct Kit {
- public int b,r,t;
+ public int b,r,t,skill;
  public PaintJob bladePaint,lockPaint,bitPaint;
  public int Id(int part)=>part==0?b:part==1?r:t;
  public void Select(int part,int index){if(part==0)b=index;else if(part==1)r=index;else t=index;}
  public PaintJob Style(int part)=>part==0?bladePaint:part==1?lockPaint:bitPaint;
  public void Paint(int part,PaintJob job){if(part==0)bladePaint=job;else if(part==1)lockPaint=job;else bitPaint=job;}
- public bool Valid=>b>=0&&b<12&&r>=0&&r<8&&t>=0&&t<8&&bladePaint.Valid&&lockPaint.Valid&&bitPaint.Valid;
+ public bool Valid=>skill>=0&&skill<2&&b>=0&&b<12&&r>=0&&r<8&&t>=0&&t<8&&bladePaint.Valid&&lockPaint.Valid&&bitPaint.Valid;
 }
 [System.Serializable] public struct Command {
- public Kit kit; public float aim,tilt,power,x,z,dashX,dashZ; public bool ready,dash,rim,special;
+ public Kit kit; public float aim,tilt,power,x,z,dashX,dashZ; public bool ready,dash,rim,special,mouseShot;
  public Vector3 Move=>Vector3.ClampMagnitude(new Vector3(x,0,z),1);
 }
 }

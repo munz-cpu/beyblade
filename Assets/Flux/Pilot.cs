@@ -36,7 +36,7 @@ public class Pilot {
   dir*=flee?1:conserve?.16f:type==2?.32f:.79f;
   order.x=dir.x;order.z=dir.z;
   order.dash=!flee&&!conserve&&range<4&&range>1.6f&&(threatened||Vector3.Dot(dir.normalized,(lead-me.P).normalized)>.85f);
-  order.special=me.Ready&&(type==1?threatened&&range<5:range<(type==2?7:10));
+  order.special=me.Ready&&(me.style==1?threatened&&range<5:range<10);
   order.dashX=order.dashZ=0;
   if(level>0&&threatened&&range<4&&me.cd<=0&&!order.special){
    var toward=(foe.P-me.P).normalized;

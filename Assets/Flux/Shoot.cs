@@ -49,8 +49,12 @@ public partial class League {
   pull.Apply(ref user,Guest);locked=true;
 
  }
+ void ResetShot(){
+  draggingShot=locked=rivalLocked=false;
+  pull.Reset();dragPreview.Reset();shotFeedback=0;
+ }
  void OpenShot(){
-  RawShotEvents(true);draggingShot=false;opened=Now;pull.Reset();locked=rivalLocked=false;
+  RawShotEvents(true);ResetShot();opened=Now;
   user.aim=0;user.power=0;user.tilt=0;
   timer=Ripcord.Window;
  }

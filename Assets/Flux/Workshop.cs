@@ -2,25 +2,40 @@ using UnityEngine;
 namespace Flux {
 public partial class League {
  int slot,selected;
- bool painting;
+ bool painting,choosingSkill;
  static readonly string[] labels={"블레이드","래칫","비트"};
  static readonly string[] patterns={"기본","줄무늬","체커","불꽃","링"};
  static readonly string[] finishes={"합금","무광","크롬","컬러 메탈"};
  void Workshop(){
-  stage=Stage.Garage;slot=0;selected=user.kit.b;painting=false;
+  stage=Stage.Garage;slot=0;selected=user.kit.b;choosingSkill=painting=false;
  }
  void Garage(){
   for(int j=0;j<3;j++){
    if(Tab(64+118*j,129,118,labels[j],j==slot,40)&&swap<=0){
-    slot=j;selected=user.kit.Id(j);library.Fit(display,user.kit,rules);
+    choosingSkill=false;slot=j;selected=user.kit.Id(j);library.Fit(display,user.kit,rules);
    }
   }
-  if(Tab(64,184,177,"부품",!painting,36)&&swap<=0)painting=false;
-  if(Tab(241,184,177,"도색 · 데칼",painting,36)&&swap<=0){
-   painting=true;selected=user.kit.Id(slot);library.Fit(display,user.kit,rules);
+  if(Tab(64,184,118,"부품",!painting&&!choosingSkill,36)&&swap<=0)choosingSkill=painting=false;
+  if(Tab(182,184,118,"도색 · 데칼",painting,36)&&swap<=0){
+   choosingSkill=false;painting=true;selected=user.kit.Id(slot);library.Fit(display,user.kit,rules);
   }
-  int family=(slot==0&&!painting?selected:user.kit.b)%4;
-  Text(502,102,646,arts[family]+"    ·    "+tipsArt[family],17,muted,true);
+  if(Tab(300,184,118,"스킬",choosingSkill,36)&&swap<=0){
+   choosingSkill=true;painting=false;selected=user.kit.Id(slot);library.Fit(display,user.kit,rules);
+  }
+  Text(502,102,646,"장착 스킬    "+arts[user.kit.skill],17,muted,true);
+  if(choosingSkill){
+   Text(65,244,354,"모든 블레이드에 장착 가능",17,muted);
+   for(int i=0;i<arts.Length;i++){
+    float y=292+108*i;
+    bool active=user.kit.skill==i;
+    if(Button(64,y,354,(i==0?"돌진  ·  ":"방어  ·  ")+arts[i]+(active?"     장착 중":""),active)&&!active){
+     user.kit.skill=i;ShowKit();Play(Sfx.Fit,.32f);
+    }
+    Text(65,y+49,354,i==0?"0.46초 준비 후 상대를 향해 고속 돌진":"1.2초간 충격을 줄이고 상대에게 반격",16,muted);
+   }
+   Text(65,529,354,"게이지가 차면 스페이스로 발동",17,paper);
+   return;
+  }
   if(painting)PaintPanel();else BrowseParts();
  }
  void BrowseParts(){

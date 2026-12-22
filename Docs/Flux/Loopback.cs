@@ -10,7 +10,7 @@ h.arena=3;h.fieldTime=3.5f;h.fieldEvent=7;h.winner=-1;h.a.burst=true;h.b.stress=
 bool joined=false,received=false,returned=false;
 float start=Time.realtimeSinceStartup;
 while(Time.realtimeSinceStartup-start<55){
- host.Tick(p=>received=Flux.Ripcord.Decode(p,out var drag)&&drag.Angle<0&&drag.Power==1&&p.input.special&&p.input.ready&&p.input.kit.b==2,()=>h);
+ host.Tick(p=>received=Flux.Ripcord.Decode(p,out var drag)&&drag.Angle>0&&drag.Power==1&&p.input.special&&p.input.ready&&p.input.kit.b==2,()=>h);
  if(host.code!=null&&!joined){
   guest.Open(host.code.ToLowerInvariant(),false);joined=true;
  }
@@ -20,8 +20,3 @@ while(Time.realtimeSinceStartup-start<55){
 }
 return $"Timeout joined={joined} host={received} guest={returned}";
 }
-
-
-
-
-

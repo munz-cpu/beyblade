@@ -77,6 +77,7 @@ public partial class League:MonoBehaviour {
   return rot;
  }
  void Board(){
+  ResetShot();
   Clean();LoadVenue(arena);track.gameObject.SetActive(true);
   a=Equip(Guest?remote.kit:user.kit,1);
   if(practice)a.charge=1;
@@ -86,14 +87,14 @@ public partial class League:MonoBehaviour {
   practice=solo;round=left=right=0;
   if(link==null){
    int type=Random.Range(0,rules.blades.Length);
-   remote.kit=new Kit{b=type,r=Random.Range(0,rules.locks.Length),t=Random.Range(0,rules.tips.Length)};
+   remote.kit=new Kit{skill=Random.Range(0,2),b=type,r=Random.Range(0,rules.locks.Length),t=Random.Range(0,rules.tips.Length)};
   }
   Next();
  }
  void Next(){
   gained=roundWinner=0;round++;result="";Change(Stage.Count);timer=3;Board();
   if(link==null){
-   remote.aim=Random.Range(-18f,18f)*(1-level*.38f);
+   remote.mouseShot=false;remote.aim=Random.Range(-18f,18f)*(1-level*.38f);
    remote.power=Random.Range(.65f+level*.13f,1);remote.tilt=Random.Range(2,17);
   }
  }

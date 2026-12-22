@@ -58,7 +58,7 @@ public partial class League {
   if(Route(255,"AI 대전 시작",true))Begin(false);
   if(Route(324,"온라인 대전")){stage=Stage.Room;message="";}
   if(Route(383,"연습 경기"))Begin(true);
-  if(Route(442,"기어와 도색"))Workshop();
+  if(Route(442,"기어 · 도색 · 스킬"))Workshop();
   Box(65,513,352,43,surface);
   Box(65,513,5,43,colors[arena]);
   Text(84,517,240,"경기장     "+courts[arena],18,paper);

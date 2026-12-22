@@ -50,7 +50,7 @@ public partial class Rotor:MonoBehaviour {
   body.position=p;body.rotation=Quaternion.identity;
   model.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
   trail.Clear();trail.time=0;trail.startWidth=.13f;trail.endWidth=0;
-  rules=f; ResetArt(k.b); blade=f.blades[k.b]; ratchet=f.locks[k.r]; bit=f.tips[k.t];
+  rules=f; ResetArt(k.skill); blade=f.blades[k.b]; ratchet=f.locks[k.r]; bit=f.tips[k.t];
   GetComponent<SphereCollider>().radius=blade.radius;
   body.useGravity=false;
   body.mass=blade.mass;body.centerOfMass=Vector3.up*ratchet.center;
@@ -73,7 +73,8 @@ public partial class Rotor:MonoBehaviour {
   body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
   spin=(90+u.power*48)/Mathf.Sqrt(inertia/.34f);
   lean=u.tilt;phase=side;
-  body.linearVelocity=Quaternion.Euler(0,u.aim,0)*Vector3.forward*side*bit.speed*(.39f+u.power*.49f)*Mathf.Cos(u.tilt*Mathf.Deg2Rad);
+  float launchScale=u.mouseShot?Mathf.Lerp(.08f,1.25f,u.power):.39f+u.power*.49f;
+  body.linearVelocity=Quaternion.Euler(0,u.aim,0)*Vector3.forward*side*bit.speed*launchScale*Mathf.Cos(u.tilt*Mathf.Deg2Rad);
   body.angularVelocity=Vector3.up*spin;
  }
  public static Vector3 Assist(Vector3 input,Vector3 offset,float maxDegrees){

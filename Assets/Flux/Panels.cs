@@ -47,7 +47,7 @@ public partial class League {
   if(stage<=Stage.Room){
    CareerBar();
    if(stage!=Stage.Menu){
-    Text(63,51,389,stage==Stage.Garage?"기어와 도색":stage==Stage.Options?"설정":"온라인 대전",36);
+    Text(63,51,389,stage==Stage.Garage?"기어 · 도색 · 스킬":stage==Stage.Options?"설정":"온라인 대전",36);
    }
    if(stage==Stage.Menu)MainNavigation();
    else if(stage==Stage.Garage)Garage();
@@ -82,7 +82,7 @@ public partial class League {
    Text(65,222,350,link.code,31,lemon);
    if(Button(65,277,350,"코드 복사"))GUIUtility.systemCopyBuffer=link.code;
    Text(65,363,350,!link.Live?"연결 대기 중":rules.blades[remote.kit.b].name+(remote.ready?"   /   준비 완료":"   /   준비 중"));
-   if(link.Live)Text(65,403,350,rules.locks[remote.kit.r].name+"   /   "+rules.tips[remote.kit.t].name,16,cyan);
+   if(link.Live)Text(65,403,350,rules.locks[remote.kit.r].name+"   /   "+rules.tips[remote.kit.t].name+"   /   "+arts[remote.kit.skill],16,cyan);
    if(link.Live&&Button(65,454,350,user.ready?"준비 취소":"준비",true))user.ready=!user.ready;
   }
  }
