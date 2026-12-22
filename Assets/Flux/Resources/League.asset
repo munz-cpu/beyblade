@@ -37,6 +37,54 @@ MonoBehaviour:
     mass: 1.13
     wings: 5
     tint: {r: 0.72, g: 0.22, b: 1, a: 1}
+  - name: Fang
+    attack: 1.39
+    radius: 0.728
+    mass: 0.96
+    wings: 4
+    tint: {r: 1, g: 0.31, b: 0.06, a: 1}
+  - name: Aegis
+    attack: 0.86
+    radius: 0.744
+    mass: 1.39
+    wings: 6
+    tint: {r: 0.12, g: 0.85, b: 0.94, a: 1}
+  - name: Orbit
+    attack: 0.77
+    radius: 0.686
+    mass: 1.03
+    wings: 9
+    tint: {r: 0.81, g: 0.97, b: 0.15, a: 1}
+  - name: Prism
+    attack: 1.14
+    radius: 0.712
+    mass: 1.14
+    wings: 3
+    tint: {r: 0.99, g: 0.31, b: 0.61, a: 1}
+  - name: Bolt
+    attack: 1.42
+    radius: 0.748
+    mass: 0.945
+    wings: 5
+    tint: {r: 1, g: 0.76, b: 0.02, a: 1}
+  - name: Titan
+    attack: 0.83
+    radius: 0.755
+    mass: 1.42
+    wings: 8
+    tint: {r: 0.25, g: 0.37, b: 0.74, a: 1}
+  - name: Quill
+    attack: 0.91
+    radius: 0.705
+    mass: 1.01
+    wings: 7
+    tint: {r: 0.04, g: 0.99, b: 0.65, a: 1}
+  - name: Nova
+    attack: 1.21
+    radius: 0.742
+    mass: 1.105
+    wings: 4
+    tint: {r: 0.84, g: 0.26, b: 1, a: 1}
   locks:
   - name: Lift
     height: 0.36
@@ -50,6 +98,26 @@ MonoBehaviour:
     height: 0.29
     center: 0
     resistance: 18
+  - name: Flux
+    height: 0.255
+    center: -0.06
+    resistance: 17
+  - name: Crown
+    height: 0.388
+    center: 0.145
+    resistance: 16
+  - name: Core
+    height: 0.215
+    center: -0.135
+    resistance: 19
+  - name: Helix
+    height: 0.318
+    center: 0.042
+    resistance: 21
+  - name: Atlas
+    height: 0.272
+    center: -0.035
+    resistance: 23
   tips:
   - name: Drift
     speed: 12
@@ -66,9 +134,54 @@ MonoBehaviour:
     grip: 0.13
     loss: 2.65
     curve: -0.32
+  - name: Sprint
+    speed: 13.6
+    grip: 0.27
+    loss: 5
+    curve: 0.48
+  - name: Glide
+    speed: 9.6
+    grip: 0.105
+    loss: 2.9
+    curve: -0.63
+  - name: Brake
+    speed: 8.7
+    grip: 0.66
+    loss: 3.05
+    curve: 0.11
+  - name: Gyro
+    speed: 10.5
+    grip: 0.175
+    loss: 3.47
+    curve: -0.85
+  - name: Surge
+    speed: 12.7
+    grip: 0.24
+    loss: 4.6
+    curve: 0.97
   slope: 1.35
-  dash: 8
-  cooldown: 2.4
+  dash: 13
+  cooldown: 1
   railSpeed: 16
+  railEntry: 5.58
+  railRadius: 6.25
+  railDash: 34
+  railImpact: 1.45
+  aimAssist: 6
+  wobbleDrain: 13
+  spinDrain: 0.48
+  hitDrain: 0.21
+  lockWear: 0.035
+  peakImpact: 0.31
   target: 5
-  port: 27851
+  xpPerRank: 100
+  roundXP: 18
+  winXP: 12
+  matchXP: 24
+  bladeLevels: 010000000100000001000000010000000200000003000000040000000500000006000000070000000800000009000000i
+  lockLevels: 0100000001000000010000000200000004000000050000000700000009000000i
+  bitLevels: 0100000001000000010000000300000004000000060000000800000009000000i
+  openingImpact: 0.51
+  openingSeconds: 1.25
+  impulseScale: 0.24
+  blur: 0.7

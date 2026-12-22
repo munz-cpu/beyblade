@@ -9,11 +9,11 @@ var rules=(Flux.FluxRules)Get("rules");
 var model=(Transform)Get("display");
 var previous=((Flux.Command)Get("user")).kit;
 var original=model.GetComponentsInChildren<MeshFilter>(true);
-int count=0;
+int count=0,total=rules.blades.Length*rules.locks.Length*rules.tips.Length;
 try {
- for(int i=0;i<36;i++){
-  library.Fit(model,new Flux.Kit{b=i/9,r=i/3%3,t=i%3},rules);
+ for(int i=0;i<total;i++){
+  library.Fit(model,new Flux.Kit{b=i/(rules.locks.Length*rules.tips.Length),r=i/rules.tips.Length%rules.locks.Length,t=i%rules.tips.Length},rules);
   if(original.Length==3&&original.All(m=>m.sharedMesh.vertexCount>0&&m.sharedMesh.subMeshCount==2&&m.GetComponent<MeshRenderer>().sharedMaterials.All(x=>x!=null)))count++;
  }
 }finally{library.Fit(model,previous,rules);}
-return $"combinations={count}/36";
+return $"combinations={count}/{total}";

@@ -4,6 +4,7 @@ public class Pilot {
  float next;
  Command order;
  public Command Think(int level,Rotor me,Rotor foe,int type){
+  type%=4;
   if(Time.time<next){order.dash=false;return order;}
   next=Time.time+(.53f-.19f*level);
   Vector3 lead=foe.P+foe.V*(.13f+.06f*level);
@@ -14,7 +15,7 @@ public class Pilot {
   if(conserve||type==2)goal=-foe.P.normalized*2;
   if(type==1&&range>3)goal=Vector3.zero;
   if(type==0&&range>5&&me.rail<=0&&me.P.magnitude>3)
-    goal=Quaternion.Euler(0,38,0)*me.P.normalized*6;
+    goal=Quaternion.Euler(0,38,0)*me.P.normalized*(6*Track.Scale);
   if(threatened&&range<3&&type!=1)goal=me.P+Vector3.Cross(Vector3.up,foe.V);
   var dir=Quaternion.Euler(0,Random.Range(-1f,1f)*(41-level*18),0)*(goal-me.P-me.V*.27f).normalized;
   dir*=conserve?.16f:type==2?.32f:.79f;

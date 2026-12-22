@@ -16,14 +16,20 @@ using(var guest=new Flux.Link()){
  var kit=new Flux.Kit{b=2,r=1,t=2};
  int previous=-1;
  for(int i=0;i<260;i++){
-  guest.Tick(p=>last=p,()=>new Flux.Packet{epoch=last.epoch,stage=last.stage,input=new Flux.Command{kit=kit,power=.82f,ready=true}});
+  guest.Tick(p=>last=p,()=>new Flux.Packet{epoch=last.epoch,stage=last.stage,stroke="6TGV",duration=.23f,input=new Flux.Command{kit=kit,power=.82f,ready=true}});
   if(previous!=last.epoch){
    seen.Add($"{last.stage} {last.left}:{last.right}");previous=last.epoch;
-   if(last.stage==Flux.Stage.Aim&&seen.Count>5)break;
+   if(last.stage==Flux.Stage.Count&&seen.Count>5)break;
   }
   if(last.stage==(Flux.Stage)Get("stage")){
    var cmd=(Flux.Command)Get("user");cmd.ready=true;Set("user",cmd);
    if(last.stage==Flux.Stage.Count)Set("timer",.001f);
+   if(last.stage==Flux.Stage.Aim&&!(bool)Get("locked")){
+    foreach(var key in new[]{UnityEngine.InputSystem.Key.Digit4,UnityEngine.InputSystem.Key.R,UnityEngine.InputSystem.Key.F,UnityEngine.InputSystem.Key.V}){
+     UnityEngine.InputSystem.InputSystem.QueueStateEvent(UnityEngine.InputSystem.Keyboard.current,new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+     UnityEngine.InputSystem.InputSystem.QueueStateEvent(UnityEngine.InputSystem.Keyboard.current,new UnityEngine.InputSystem.LowLevel.KeyboardState());
+    }
+   }
    if(last.stage==Flux.Stage.Fight){
     var b=(Flux.Rotor)Get("b");
     if(b.blade.name!="Halo")return "loadout mismatch";

@@ -36,72 +36,56 @@ public partial class League {
   }
   float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
   GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2),Quaternion.identity,Vector3.one*scale);
+  if(tutorial){Lesson();return;}
   if(stage<=Stage.Room){
    Box(32,26,421,665,panel);Box(32,26,421,5,cyan);
    Text(61,47,360,"F L U X    /    0"+(int)stage,21,cyan);
    Text(60,81,390,new[]{"SPIN  LEAGUE","WORKSHOP","SETTINGS","ONLINE"}[(int)stage],40);
+   CareerBar();
    if(stage==Stage.Menu){
     Text(65,151,335,"AI 난이도",16,cyan);
     for(int i=0;i<3;i++)if(Button(65+i*119,189,111,new[]{"쉬움","보통","어려움"}[i],level==i))level=i;
     if(Button(65,251,349,"VS AI     /     경기 시작",true))Begin(false);
     if(Button(65,309,349,"연습 경기"))Begin(true);
     if(Button(65,367,349,"온라인 대전")){stage=Stage.Room;message="";}
-    if(Button(65,425,349,"부품 커스터마이징"))stage=Stage.Garage;
-    if(Button(65,483,349,"설정"))stage=Stage.Options;
-    Text(65,549,370,"선취 "+rules.target+"점    /    SPIN 1    OVER 2",16);
-    Text(65,581,370,"BURST 2    /    XTREME 3  ·  주황 출구",16,gold);
+    if(Button(65,425,349,"기어 · 도색"))Workshop();
+    if(Button(65,483,224,"슛 튜토리얼",true))WatchLesson();
+    if(Button(299,483,115,"설정"))stage=Stage.Options;
+    Text(65,549,370,"선취 "+rules.target+"점    /    SPIN 1    BURST 2",16);
+    Text(65,581,370,"외곽 좌클릭 유지   ·   레일 주행",16,gold);
     Text(65,632,359,message,13,gold);
    }else if(stage==Stage.Garage)Garage();
    else if(stage==Stage.Options){
     volume=Slider("효과음",173,volume*100,0,100,"%")/100;
     motion=Slider("카메라 흔들림",261,motion*100,0,100,"%")/100;
-    Text(65,376,345,"WASD    방향 조절 · 회전력 소모");
-    Text(65,428,345,"SPACE    발사 확정 / 돌진 / 다음");
+    Text(65,376,345,"좌클릭 유지   커서 추적   /   떼면 관성 이동");
+    Text(65,428,345,"우클릭   돌진   /   외곽 좌클릭   레일");
     Text(65,480,345,"ESC    경기 종료 · 메뉴");
    }else Room();
    if(stage!=Stage.Menu&&stage<=Stage.Room&&Button(65,619,350,"메인 메뉴")){
     PlayerPrefs.SetFloat("flux.sound",volume);PlayerPrefs.SetFloat("flux.shake",motion);Home();
    }
    if(preview){
-    Text(644,610,525,rules.blades[user.kit.b].name.ToUpper()+"   /   "+rules.locks[user.kit.r].name+"   /   "+rules.tips[user.kit.t].name,25,cyan,true);
-    Text(644,657,525,"드래그하여 360° 회전",16,Color.white,true);
-    if(Event.current.type==EventType.MouseDrag&&Event.current.mousePosition.x>470)angle-=Event.current.delta.x*.56f;
+    var visible=user.kit;
+    if(stage==Stage.Garage)visible.Select(slot,selected);
+    Text(644,610,525,rules.blades[visible.b].name.ToUpper()+"   /   "+rules.locks[visible.r].name+"   /   "+rules.tips[visible.t].name,25,cyan,true);
+    Text(644,657,525,"상하좌우 드래그로 회전   ·   휠로 확대 / 축소",16,Color.white,true);
+    InspectPart();
    }
-  }else Battle();
- }
- void Garage(){
-  var k=user.kit;
-  for(int i=0;i<3;i++){
-   float y=150+148*i;
-   int n=i==0?k.b:i==1?k.r:k.t;
-   int count=i==0?4:3;
-   var b0=rules.blades[k.b];var r0=rules.locks[k.r];var t0=rules.tips[k.t];
-   Text(65,y,350,new[]{"BLADE   /   "+b0.name,"RATCHET   /   "+r0.name,"BIT   /   "+t0.name}[i],18,cyan);
-   for(int j=0;j<count;j++){
-    float width=350f/count;
-    var b1=rules.blades[j];var r1=rules.locks[j%3];var t1=rules.tips[j%3];
-    var rect=new Rect(65+j*width,y+39,width-4,41);
-    if(rect.Contains(Event.current.mousePosition)){b0=b1;r0=r1;t0=t1;}
-    if(Button(rect.x,rect.y,rect.width,i==0?b1.name:i==1?r1.name:t1.name,n==j,41)&&j!=n&&swap<=0){
-     pending=k;if(i==0)pending.b=j;else if(i==1)pending.r=j;else pending.t=j;
-     swap=1;replaced=false;
-    }
-   }
-   Text(65,y+87,382,i==0?$"공격 {b0.attack}   반경 {b0.radius}   질량 {b0.mass}":i==1?$"높이 {r0.height}   중심 {r0.center}   저항 {r0.resistance}":$"속도 {t0.speed}   마찰 {t0.grip}   감속 {t0.loss}   선회 {t0.curve}",15);
-  }
-  Text(65,577,360,"부품 위에 마우스를 올려 수치 비교",15,gold);
+  }else Battle(scale);
  }
  void Room(){
   if(link==null){
-   Text(65,158,370,"호스트 IPv4    /    비우면 자동 감지",16);
-   address=Field(205,address);
+   Text(65,158,370,"UNITY RELAY    /    1 VS 1",19,cyan);
+   Text(65,205,370,"방을 만든 뒤 친구에게 코드를 보내세요.",16);
    if(Button(65,260,350,"방 만들기",true))Connect(true);
    Text(65,355,350,"참가 코드",17);roomCode=Field(402,roomCode);
    if(Button(65,456,350,"코드로 참가"))Connect(false);
-   Text(65,536,350,"직접 연결  ·  TCP "+rules.port,16,gold);
+   Text(65,536,350,"Unity Relay   ·   DTLS",16,gold);
   }else{
    Text(65,174,350,link.host?"HOST":"GUEST",19,gold);
-   Text(65,222,350,link.code,17);
+   if(link.code==null){Text(65,222,350,link.host?"방 생성 중…":"참가 중…",19);return;}
+   Text(65,222,350,link.code,31,cyan);
    if(Button(65,277,350,"코드 복사"))GUIUtility.systemCopyBuffer=link.code;
    Text(65,363,350,!link.Live?"연결 대기 중":rules.blades[remote.kit.b].name+(remote.ready?"   /   준비 완료":"   /   준비 중"));
    if(link.Live)Text(65,403,350,rules.locks[remote.kit.r].name+"   /   "+rules.tips[remote.kit.t].name,16,cyan);
@@ -115,25 +99,45 @@ public partial class League {
   Box(x+19,112,353,8,Color.black);Box(x+19,112,353*Mathf.Clamp01(r.spin/165),8,c);
   Box(x+19,129,353*r.Stability,4,Color.white);
  }
- void Battle(){
+ void PlayerTag(float scale){
+  var mine=Guest?b:a;
+  var p=cam.WorldToScreenPoint(mine.model.position+Vector3.up*.84f);
+  if(p.z<=0)return;
+  float x=(p.x-Screen.width*.5f)/scale+640;
+  float y=(Screen.height*.5f-p.y)/scale+360;
+  Color color=mine.Boosted?Color.white:Guest?gold:cyan;
+  float offset=Mathf.Clamp(700/p.z,26,63);
+  float top=y-offset-36;
+  bool below=top<152&&(x<465||x>815);
+  if(below)top=y+offset+10;
+  Box(x-33,top-2,66,29,panel);
+  Box(x-31,top,62,25,color);
+  Text(x-32,top-3,64,"YOU",16,panel,true);
+  for(int i=0;i<6;i++)Box(x-9+i*1.5f,top+(below?-2-i*1.5f:25+i*1.5f),18-i*3,2,color);
+ }
+ void Battle(float scale){
   Meter(a,27,left,cyan,!Guest);if(b)Meter(b,855,right,gold,Guest);
+  if(stage==Stage.Fight||stage==Stage.Count||stage==Stage.Aim)PlayerTag(scale);
   Text(470,30,340,practice?"TRAINING":"ROUND   "+round,24,Color.white,true);
-  if(stage==Stage.Aim){
-   Box(35,204,397,328,panel);
-   user.aim=Slider("방향",220,user.aim,-65,65,"°");
-   user.tilt=Slider("기울기",296,user.tilt,0,30,"°");
-   user.power=Slider("강도",371,user.power*100,30,100,"%")/100;
-   if(Button(65,458,330,user.ready?"상대 대기 중":"발사 준비   /   SPACE",true))user.ready=true;
-  }else if(stage==Stage.Count)Text(465,281,350,Mathf.CeilToInt(timer).ToString(),105,cyan,true);
+  if(stage==Stage.Count||stage==Stage.Aim)DrawShot();
   else if(stage==Stage.Fight){
+   DrawDestination(scale);
+   var mine=Guest?b:a;
+   if(mine.Boosted||mine.riding){
+    Box(435,591,410,42,panel);
+    Text(435,594,410,mine.Boosted?"RAIL DASH":mine.RailReady?"우클릭   /   레일 강습":"레일 주행",20,gold,true);
+   }
+   if(Time.unscaledTime<shotFeedback)Text(390,96,500,Readout(),20,cyan,true);
    var cd=(Guest?b:a).cd;
-   Box(374,646,532,53,panel);Text(374,653,532,"WASD   이동     /     SPACE   돌진   "+(cd>0?cd.ToString("0.0")+"s":"READY"),19,cyan,true);
+   Box(374,646,532,53,panel);Text(374,653,532,"좌클릭 유지   커서 추적     /     우클릭 돌진   "+(cd>0?cd.ToString("0.0")+"s":"READY"),19,cyan,true);
   }else{
+   if(SinceHit<.55f)return;
    Box(355,209,570,299,panel);
    string title=practice?"연습 종료":stage==Stage.Result?"ROUND   "+round:(Guest?right>left:left>right)?"VICTORY":"DEFEAT";
    float reveal=Mathf.Clamp01((Time.unscaledTime-scoreFlash)*3);
    Box(640-240*reveal,219,480*reveal,4,title=="DEFEAT"?gold:cyan);
    Text(355,237,570,title,40,title=="DEFEAT"?gold:cyan,true);Text(355,319,570,result,28,gold,true);
+   RewardLine();
    if(Button(405,413,470,user.ready?"상대 대기 중":stage==Stage.Final?"재경기":"다음 라운드",true))user.ready=true;
   }
   if(Button(1116,661,137,"ESC  메뉴",false,38))Home();

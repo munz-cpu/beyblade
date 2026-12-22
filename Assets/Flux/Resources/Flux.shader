@@ -1,6 +1,11 @@
 Shader "Flux/Studio" {
  Properties {
   _Tint("Polymer dye",Color)=(.8,.05,.01,1)
+  _Dye("Override",Color)=(0,0,0,0)
+  _Trim("Trim",Color)=(1,.76,.38,1)
+  _Pattern("Pattern",Float)=0
+  _Surface("Surface",Float)=0
+  _Particles("Particle tint",Float)=0
   _Finish("Mode (0 composite, 1 crystal, 2 light, 3 motion)",Float)=0
   _Write("Depth",Float)=1
   _Grain("Brushing",Range(0,1))=.42
@@ -17,7 +22,8 @@ Shader "Flux/Studio" {
    #pragma fragment frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
    CBUFFER_START(UnityPerMaterial)
-   float4 _Tint;
+   float4 _Tint,_Dye,_Trim;
+   float _Pattern,_Surface,_Particles;
    float _Finish,_Grain,_Polish;
    CBUFFER_END
    float4 _FluxContact;
@@ -28,9 +34,9 @@ Shader "Flux/Studio" {
     float core=exp(-dot(d,d)*26)*.43;
     return 1-(soft+core)*center.w;
    }
-   struct Out {float4 h:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float3 obj:TEXCOORD2;float code:TEXCOORD3;};
-   Out vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0){
-    Out o;o.obj=p;o.p=TransformObjectToWorld(p);o.h=TransformWorldToHClip(o.p);
+   struct Out {float4 h:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float3 obj:TEXCOORD2;float code:TEXCOORD3;float4 tint:COLOR;};
+   Out vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0,float4 tint:COLOR){
+    Out o;o.tint=tint;o.obj=p;o.p=TransformObjectToWorld(p);o.h=TransformWorldToHClip(o.p);
     o.n=TransformObjectToWorldNormal(n);o.code=uv.x*16;return o;
    }
    float hash(float2 st){
@@ -53,7 +59,7 @@ Shader "Flux/Studio" {
     return env;
    }
    half4 frag(Out i):SV_Target{
-    if(_Finish>1.5)return _Tint;
+    if(_Finish>1.5)return _Particles>.5?i.tint*float4(1.65,1.65,1.65,1):_Tint;
     int id=(int)floor(i.code);
     float3 v=normalize(GetCameraPositionWS()-i.p),n=normalize(i.n);
     if(dot(v,n)<0)n=-n;
@@ -67,7 +73,17 @@ Shader "Flux/Studio" {
     float3 dir=reflect(-v,n);
     float3 local=p*(radius>2?.21:1.72);
     float3 env=studio(dir,local,.23);
-    float3 dye=_Tint.rgb;
+    float3 dye=_Dye.a>.5?_Dye.rgb:_Tint.rgb;
+    float2 plane=p.xz;
+    float decal=0;
+    if(_Pattern>.5){
+     float polar=atan2(plane.y,plane.x+.000001);
+     if(_Pattern<1.5)decal=step(.65,frac((plane.x+plane.y*.55)*10));
+     else if(_Pattern<2.5)decal=frac((floor(plane.x*15)+floor(plane.y*15))*.5)*2;
+     else if(_Pattern<3.5)decal=step(.37,sin(8*polar+sin(radius*18)*2+radius*9));
+     else decal=step(.64,frac(radius*12));
+     dye=lerp(dye,_Trim.rgb,decal*.92);
+    }
     if(_Finish>.5){
      float thick=1-saturate(dot(v,n));
      float3 transmission=lerp(dye*dye*.47,dye*1.19,saturate(.22+dot(-v,l)*.37+n.y*.49));
@@ -81,8 +97,16 @@ Shader "Flux/Studio" {
      float brush=(hash(float2(floor(band),2))-.5)/(1+fwidth(band)*.39);
      float scars=step(.976,hash(floor(uv*float2(11,830))))*saturate(1-fwidth(uv.y)*128);
      float3 metal=id==2?float3(1,.53,.117):float3(.74,.81,.91);
+     if(_Dye.a>.5){
+      if(id==2)metal=_Trim.rgb;
+      else if(_Surface>2.5)metal=lerp(metal,dye,.77);
+      else if(_Surface>1.5)metal=float3(.96,.97,1);
+      else if(_Surface>.5)metal=float3(.43,.49,.55);
+      if(id==0)metal=lerp(metal,_Trim.rgb,decal*.59);
+     }
      float3 reflected=GlossyEnvironmentReflection(dir,i.p,.23,1,GetNormalizedScreenSpaceUV(i.h));
      c=metal*(light*.064+env*.82*_Polish+reflected*.075+spec*1.5);
+     if(_Surface>.5&&_Surface<1.5)c=lerp(c,metal*light,.68);
      c*=1+_Grain*(brush*.6-scars*.47);
      c+=edge*.23;
     }else if(id==7){
@@ -97,7 +121,7 @@ Shader "Flux/Studio" {
      float3 base=id==1?float3(.014,.024,.046):id==5?float3(.75,.84,.92):id==8?float3(.046,.096,.148):dye*.66;
      c=base*light+env*(.034+edge*.19)*_Polish+spec*.32;
     }
-    if(abs(i.p.y-.017*dot(i.p.xz,i.p.xz))<.075)
+    if(abs(i.p.y-13.8+sqrt(190.44-min(56.25,dot(i.p.xz,i.p.xz))))<.075)
      c*=contact(i.p.xz,_FluxContact)*contact(i.p.xz,_FluxRival);
     return half4(c,1);
    }

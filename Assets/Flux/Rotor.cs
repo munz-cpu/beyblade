@@ -7,8 +7,13 @@ public class Rotor:MonoBehaviour {
  public FluxRules.Lock ratchet;
  public FluxRules.Tip bit;
  public float spin,stress,cd,lean,rail,phase;
- public bool burst,primary;
- public System.Action<Vector3,float> impact;
+ public bool burst,primary,riding;
+ float orbitSign,coast,boostTime,grace;
+ bool spent;
+ public bool Boosted=>boostTime>0; public void SetRemoteBoost(bool active)=>boostTime=active?1:0;
+ public bool RailReady=>(riding||grace>0)&&cd<=0&&spin>12;
+ bool assisted;
+ public System.Action<Vector3,float,bool> impact;
  FluxRules rules;
  float inertia,hitTime=-1,launched;
  Mesh bladeMesh;
@@ -28,7 +33,7 @@ public class Rotor:MonoBehaviour {
  public float Stability=>Mathf.Clamp01(1-lean/48);
  public void Setup(FluxRules f,Kit k,Vector3 p,PartsLibrary parts){
   spin=stress=cd=lean=rail=phase=0;
-  hitTime=-1;burst=primary=false;
+  hitTime=-1;burst=primary=riding=assisted=spent=false;coast=boostTime=grace=0;
   body.isKinematic=true;
   transform.SetPositionAndRotation(p,Quaternion.identity);
   body.position=p;body.rotation=Quaternion.identity;
@@ -55,52 +60,120 @@ public class Rotor:MonoBehaviour {
   body.linearVelocity=Quaternion.Euler(0,u.aim,0)*Vector3.forward*side*bit.speed*(.39f+u.power*.49f)*Mathf.Cos(u.tilt*Mathf.Deg2Rad);
   body.angularVelocity=Vector3.up*spin;
  }
- public void Step(Command u,float dt){
-  cd-=dt;rail-=dt;
+ public static Vector3 Assist(Vector3 input,Vector3 offset,float maxDegrees){
+  if(maxDegrees<=0||offset.sqrMagnitude<.001f)return input;
+  float angle=Vector3.Angle(input,offset);
+  if(angle>=20)return input;
+  float correction=Mathf.Min(maxDegrees,angle*.55f)*Mathf.InverseLerp(20,11,angle);
+  return Vector3.RotateTowards(input,offset.normalized,correction*Mathf.Deg2Rad,0);
+ }
+ public void Step(Command u,float dt,Rotor target=null){
+  if(spent){spent=false;boostTime=0;}
+  boostTime-=dt;grace-=dt;
+  cd=Mathf.Max(0,cd-dt);
+  if(cd<.0001f)cd=0;
+  rail-=dt;
   float speed=V.magnitude;
   // Integrate angular work against the effective bearing friction.
   float energy=.5f*inertia*spin*spin;
-  float torque=.34f*(bit.loss+.075f*speed+.055f*lean+u.Move.magnitude*2);
+  float torque=rules.spinDrain*.34f*(bit.loss+.075f*speed+.055f*lean+u.Move.magnitude*2);
   spin=Mathf.Sqrt(Mathf.Max(0,2*(energy-spin*torque*dt)/inertia));
+  // At low angular velocity the tilted shell starts dragging on the floor.
+  float wobble=Mathf.InverseLerp(42,22,spin);
+  spin=Mathf.Max(0,spin-rules.wobbleDrain*wobble*dt);
   body.angularVelocity=Vector3.up*spin;
-  lean=Mathf.MoveTowards(lean,Mathf.Clamp(40-spin*.51f,2,40)+speed*(.18f+ratchet.center),dt*5);
+  float tiltTarget=Mathf.Lerp(2,43,Mathf.InverseLerp(52,5,spin))+speed*(.18f+ratchet.center);
+  lean=Mathf.MoveTowards(lean,tiltTarget,dt*(lean>tiltTarget?18:12));
   phase+=dt*(4+lean*.22f);
   Vector3 tangent=Vector3.Cross(Vector3.up,V);
-  Vector3 a=-P*rules.slope-V*bit.grip+tangent*(bit.curve+Mathf.Sin(phase)*lean*.014f);
-  a+=u.Move*bit.speed+new Vector3(Mathf.Sin(phase),0,Mathf.Cos(phase))*lean*.14f;
-  body.AddForce(a,ForceMode.Acceleration);
+  Vector3 a=Track.Downhill(P,rules.slope)-V*bit.grip+tangent*(bit.curve+Mathf.Sin(phase)*lean*.014f);
+  // Apply the same bounded steering and lateral braking to humans and AI.
+  Vector3 drive=u.Move;
+  a+=drive*bit.speed*1.65f-V*(drive.magnitude*.92f);
+  a+=new Vector3(Mathf.Sin(phase),0,Mathf.Cos(phase))*lean*.14f;
   if(u.dash&&cd<=0&&spin>12){
-   body.AddForce((u.Move.sqrMagnitude>.01f?u.Move.normalized:V.normalized)*rules.dash,ForceMode.VelocityChange);
-   spin-=7; cd=rules.cooldown;
+   var heading=new Vector3(u.dashX,0,u.dashZ);
+   if(heading.sqrMagnitude<.01f)heading=u.Move.sqrMagnitude>.01f?u.Move:V;
+   heading.Normalize();
+   bool boosted=RailReady;
+   if(target&&u.dashX*u.dashX+u.dashZ*u.dashZ>.01f){
+    var offset=target.P-P;
+    float lead=Mathf.Min(.12f,offset.magnitude/(boosted?rules.railDash:rules.dash));
+    heading=Assist(heading,offset+target.V*lead,rules.aimAssist);
+   }
+   boostTime=boosted?.46f:0;grace=0;
+   body.linearVelocity=heading*(boosted?rules.railDash:rules.dash+Mathf.Max(0,Vector3.Dot(V,heading)));
+   riding=assisted=false;rail=boosted?.5f:.15f;
+   spin-=3; cd=rules.cooldown;
   }
-  if(P.magnitude>5.23f&&rail<=0&&!Track.Gate(P)){
-   var dir=Vector3.Cross(Vector3.up,P.normalized);
-   body.linearVelocity=(dir*Mathf.Sign(Vector3.Dot(dir,V))-.76f*P.normalized).normalized*rules.railSpeed;
-   rail=1.9f;spin=Mathf.Max(0,spin-3);
+  if(Boosted)body.AddForce(-V*.22f,ForceMode.Acceleration);
+  else if(!FollowRail(u,dt))body.AddForce(a,ForceMode.Acceleration);
+  body.linearVelocity=Vector3.ClampMagnitude(V,Boosted?rules.railDash:23);
+ }
+ // Capture tangential motion on entry. Holding the outer band sustains the orbit.
+ bool FollowRail(Command input,float dt){
+  float radius=P.magnitude;
+  var outward=P.normalized;
+  var tangent=Vector3.Cross(Vector3.up,outward);
+  if(riding){
+   coast-=dt;
+   bool leaving=assisted&&!input.rim;
+   if(leaving||radius<rules.railEntry-.4f||spin<=15||(!input.rim&&coast<=0)){
+    if(leaving)grace=.14f;
+    riding=assisted=false;rail=.55f;
+    if(leaving&&input.Move.sqrMagnitude>.01f)
+     body.linearVelocity=Vector3.Lerp(V,input.Move.normalized*rules.railSpeed,.72f);
+    return false;
+   }
+  }else{
+   if(rail>0||spin<=15)return false;
+   bool approaching=Vector3.Dot(V,outward)>0;
+   if(input.rim){
+    if(radius<rules.railEntry||Vector3.Dot(input.Move,outward)<-.55f)return false;
+   }else if(radius<rules.railRadius||!approaching||Vector3.Dot(input.Move,outward)<-.25f)return false;
+   float along=Vector3.Dot(V,tangent);
+   orbitSign=Mathf.Sign(Mathf.Abs(along)>1.4f?along:Vector3.Dot(input.Move,tangent));
+   riding=true;coast=.65f;
+   spin=Mathf.Max(0,spin-1);
   }
-  body.linearVelocity=Vector3.ClampMagnitude(V,23);
+  assisted=input.rim;
+  // Aim one physics step ahead on the circle, correcting radial error smoothly.
+  float nextRadius=Mathf.MoveTowards(radius,rules.railRadius,dt*4);
+  float speed=rules.railSpeed*Mathf.Lerp(.65f,1,Mathf.InverseLerp(5,40,spin));
+  float arc=orbitSign*speed*dt/rules.railRadius;
+  var next=(outward*Mathf.Cos(arc)+tangent*Mathf.Sin(arc))*nextRadius;
+  body.linearVelocity=(next-P)/dt;
+  return true;
  }
  void OnCollisionEnter(Collision c){
-  if(body.isKinematic||Time.time-hitTime<.055f)return;
+  if(body.isKinematic||(!Boosted&&Time.time-hitTime<.055f))return;
+  if(Boosted)spent=true;
   hitTime=Time.time;
   Rotor other=c.gameObject.GetComponent<Rotor>();
   var point=c.GetContact(0);
   float force=Mathf.Abs(Vector3.Dot(c.relativeVelocity,point.normal));
   if(other){
+   grace=0;
+   if(riding){riding=assisted=false;rail=.38f;}
    float shock=(force*.66f+other.spin*.028f)*other.blade.attack*other.blade.mass/blade.mass;
    shock*=1+ratchet.center+(other.ratchet.height-ratchet.height)*.65f;
    // The launch clutch cushions the opening head-on impact.
    if(Time.time-launched<rules.openingSeconds)shock*=rules.openingImpact;
-   stress+=shock*.135f;
-   burst=shock+stress>ratchet.resistance;
+   // Keep this flag until both collision callbacks have consumed the same impact.
+   if(other.Boosted)shock*=rules.railImpact;
+   else if(Boosted)shock*=.5f;
+   stress+=shock*rules.lockWear;
+   burst|=shock*rules.peakImpact+stress>ratchet.resistance;
    lean=Mathf.Min(48,lean+shock*.8f);
-   spin=Mathf.Max(0,spin-shock*.92f);
+   spin=Mathf.Max(0,spin-shock*rules.hitDrain);
    body.AddForce(point.normal*shock*rules.impulseScale,ForceMode.Impulse);
-   if(primary)impact?.Invoke(point.point,force);
-  }else spin=Mathf.Max(0,spin-force*.27f);
+   if(primary)impact?.Invoke(point.point,force,Boosted||other.Boosted);
+  }else spin=Mathf.Max(0,spin-force*.055f);
  }
  public void Pose(){
-  model.localPosition=Vector3.up*Track.Height(transform.position);
+  float height=Track.Height(transform.position);
+  model.localPosition=Vector3.up*height;
+  trail.transform.localPosition=new Vector3(0,height+.62f,.56f);
   model.localRotation=Quaternion.AngleAxis(lean,new Vector3(Mathf.Cos(phase),0,Mathf.Sin(phase)));
  }
 }
