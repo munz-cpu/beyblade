@@ -1,0 +1,5 @@
+newmtl Chassis
+Kd 0.6 0.6 0.6
+newmtl Crystal
+Kd 0.1 0.5 0.9
+d 0.55
