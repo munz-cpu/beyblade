@@ -14,6 +14,8 @@ public partial class League {
  }
  void Soft(float x,float y,float w,float h,float radius,Color color){
   if(w<=0||h<=0||Event.current.type!=EventType.Repaint)return;
+  // Rounded textures use the explicit tint instead of GUI.color.
+  if(stage<=Stage.Room)color.a*=GUI.color.a;
   GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,color,0,Mathf.Min(radius,Mathf.Min(w,h)/2));
  }
  readonly System.Collections.Generic.Dictionary<Rect,float> highlightsUI=new();
@@ -97,15 +99,48 @@ public partial class League {
   if(Tab(178,y,113,"조작 가능",!preferLaunchOnly,38))preferLaunchOnly=false;
   if(Tab(291,y,127,"조작 불가",preferLaunchOnly,38))preferLaunchOnly=true;
  }
+ int menuPage=-1;
+ float menuStart;
+ Matrix4x4 menuBase;
+ Color menuTint;
+ bool menuEnabled;
+ void BeginMenu(){
+  int page=picking?10:stage==Stage.Room&&link!=null?11:(int)stage;
+  if(menuPage!=page){
+   menuPage=page;menuStart=Time.unscaledTime;
+   highlightsUI.Clear();
+  }
+  menuBase=GUI.matrix;menuTint=GUI.color;menuEnabled=GUI.enabled;
+ }
+ // Translate the IMGUI group for every event so hit tests travel with the artwork.
+ void MenuPart(float delay,float x=-32,float y=0){
+  float t=Mathf.Clamp01((Time.unscaledTime-menuStart-delay)/.32f);
+  float offset=1-Rise(t);
+  GUI.matrix=menuBase*Matrix4x4.Translate(new Vector3(x*offset,y*offset));
+  var tint=menuTint;
+  tint.a*=Mathf.SmoothStep(0,1,t*1.55f);
+  GUI.color=tint;
+  GUI.enabled=menuEnabled&&t>.12f;
+ }
+ void EndMenu(){
+  GUI.matrix=menuBase;GUI.color=menuTint;GUI.enabled=menuEnabled;
+ }
  void MainNavigation(){
+  MenuPart(0,-48,0);
   Wordmark();
+  MenuPart(.035f);
   Text(66,179,116,"AI 난이도",17,muted);
   for(int i=0;i<3;i++)if(Tab(178+i*80,176,80,difficulties[i],level==i,38))level=i;
   ControlMode(220);
+  MenuPart(.065f,-44,6);
   if(Route(267,"AI 대전 시작",0)){launchOnly=preferLaunchOnly;Begin(false);}
+  MenuPart(.095f,-44,6);
   if(Route(332,"온라인 대전",1)){stage=Stage.Room;message="";}
+  MenuPart(.125f,-44,6);
   if(Button(65,397,352,"연습 경기",false,44))Begin(true);
+  MenuPart(.155f,-44,6);
   if(Route(449,"기어와 도색",2))Workshop();
+  MenuPart(.185f);
   var map=new Rect(65,514,352,49);
   float t=Highlight(map);
   Soft(65,514,352,49,14,Color.Lerp(coal,surface,t));
@@ -115,6 +150,7 @@ public partial class League {
   Text(329,522,72,"변경",17,lemon,true);
   if(Tap(map))SelectCourt(true);
   Text(66,570,408,string.IsNullOrEmpty(message)?preferLaunchOnly?"슛만 가능해요. 반대 회전 충돌 시 느린 쪽이 흡수해요.":ruleText:message,15,string.IsNullOrEmpty(message)?muted:coral);
+  MenuPart(.21f,0,18);
   if(Button(65,619,170,"슛 튜토리얼",false,44))WatchLesson();
   if(Button(247,619,170,"설정",false,44))stage=Stage.Options;
  }
@@ -133,7 +169,6 @@ public partial class League {
    Text(center-237,625,474,rules.locks[visible.r].name+" · "+FluxRules.Tip.TypeLabel(rules.locks[visible.r].type)+"   +   "+rules.tips[visible.t].name+"  ·  "+rules.tips[visible.t].TypeName,17,paper,true);
   }
   Text(center-237,664,474,"드래그로 회전     휠로 확대·축소",16,muted,true);
-  InspectPart();
  }
 }
 }

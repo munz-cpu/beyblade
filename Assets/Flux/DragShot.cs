@@ -80,9 +80,8 @@ public partial class League {
    DrawPull(start,start+dir*(46+142*dragPreview.Power));
   }
   float x=tutorial?730:440,y=tutorial?320:575;
-  Box(x,y,400,78,panel);
   string angle=dragPreview.Angle==0?"직진":(dragPreview.Angle>0?"오른쪽 ":"왼쪽 ")+Mathf.Abs(dragPreview.Angle).ToString("0")+"°";
-  Text(x+20,y+9,360,dragPreview.Complete?angle+"     "+dragPreview.Power.ToString("P0")+(reverseDrag?"    반시계":"    시계"):"아래로 더 당기세요",20,paper,true);
+  Hint(x+20,y+9,360,dragPreview.Complete?angle+"     "+dragPreview.Power.ToString("P0")+(reverseDrag?"    반시계":"    시계"):"아래로 더 당기세요",20,paper,true);
   Box(x+18,y+56,364,7,rule);
   Box(x+18,y+56,364*dragPreview.Power,7,lemon);
  }
@@ -109,19 +108,17 @@ public partial class League {
     DrawPull(new Vector2(640,353),new Vector2(640,380+26*Mathf.Repeat((float)(Now-opened)*2,1)));
    }
   }
-  if(launchOnly&&stage==Stage.Count)Text(385,562,510,"조작 불가   ·   직접 슛한 뒤 경기를 지켜보세요",18,paper,true);
+  if(launchOnly&&stage==Stage.Count)Hint(385,562,510,"조작 불가   ·   직접 슛한 뒤 경기를 지켜보세요",18,paper,true);
   if(draggingShot){DrawMouseShot();return;}
   if(!count){
    Box(522,16,236,51,panel);
    Text(522,22,236,locked?"상대 대기 중":Remaining.ToString("0.00")+"초",22,lemon,true);
   }
   string hint=locked?Readout():pull.Path.Length>0?"2키부터 발사 · 4키로 최대 출력":"아래로 당기기   ·   좌클릭 시계 / 우클릭 반시계";
-  Box(393,615,494,60,panel);
-  Text(393,627,494,hint,19,paper,true);
-  if(count)Text(29,645,273,"키보드 슛도 가능해요",17,muted);
+  Hint(393,627,494,hint,19,paper,true);
+  if(count)Hint(29,645,273,"키보드 슛도 가능해요",17,muted);
  }
  void MouseLesson(){
-  Box(140,143,1000,400,coal);
   if(!draggingShot){
    float t=Mathf.Repeat(Time.unscaledTime*.51f,1);
    float f=Mathf.SmoothStep(0,1,(t-.18f)/.32f);

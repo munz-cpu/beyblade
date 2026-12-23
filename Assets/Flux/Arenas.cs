@@ -48,8 +48,7 @@ public partial class League {
    arena=choice;PlayerPrefs.SetInt(CourtKey,arena);SelectCourt(false);
   }
   if(Button(65,610,352,"돌아가기"))SelectCourt(false);
-  Soft(468,627,767,52,17,panel);
-  Text(468,635,767,tactics[choice],18,paper,true);
+  Hint(468,635,767,tactics[choice],18,paper,true);
  }
  void FieldView(int id,float seconds){
   float pulse=seconds/rules.wavePeriod;
@@ -115,8 +114,7 @@ public partial class League {
    name=t>=.75f?"충격파 발동":"충격파까지  "+((.75f-t)*rules.wavePeriod).ToString("0.0")+"초";
   }
   if(stage==Stage.Fight&&arena==2)name=Mathf.Cos(Mathf.PI*fieldTime/rules.flowPeriod)>0?"안쪽 시계 방향":"안쪽 반시계 방향";
-  Soft(29,20,194,38,16,panel);
-  Text(41,22,175,name,17,colors[arena]);
+  Hint(41,22,175,name,17,colors[arena]);
  }
 }
 }

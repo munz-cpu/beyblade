@@ -56,7 +56,7 @@ public partial class Rotor:MonoBehaviour {
   body.position=p;body.rotation=Quaternion.identity;
   model.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
   trail.Clear();trail.time=0;trail.startWidth=.13f;trail.endWidth=0;
-  rules=f; ResetArt(); blade=f.blades[k.b]; ratchet=f.locks[k.r]; bit=f.tips[k.t];
+  rules=f; ResetMastery(k);ResetArt(); blade=f.blades[k.b]; ratchet=f.locks[k.r]; bit=f.tips[k.t];
   GetComponent<SphereCollider>().radius=blade.radius;
   body.useGravity=false;
   body.mass=blade.mass;body.centerOfMass=Vector3.up*ratchet.center;
@@ -100,12 +100,14 @@ public partial class Rotor:MonoBehaviour {
   cd=Mathf.Max(0,cd-dt);
   if(cd<.0001f)cd=0;
   rail-=dt;
+  MasteryStep(dt);
   float speed=V.magnitude;
   // Integrate angular work against the effective bearing friction.
   float energy=.5f*inertia*spin*spin;
   Vector3 drive=u.Move;
   float input=drive.magnitude;
   float torque=rules.spinDrain*.34f*(bit.loss+.075f*speed+.055f*lean+input*2);
+  if(economy>0)torque*=.34f;
   if(bit.driver==FluxRules.PartType.Stamina&&!riding&&!Casting&&!Boosted)
    torque*=Mathf.Lerp(.72f,1,input);
   if(bit.driver==FluxRules.PartType.Attack)torque*=1+.16f*input;
@@ -119,7 +121,7 @@ public partial class Rotor:MonoBehaviour {
   lean=Mathf.MoveTowards(lean,tiltTarget,dt*(lean>tiltTarget?(ratchet.type==FluxRules.PartType.Balance?32:18):12));
   phase+=SpinSign*dt*(4+lean*.22f);
   Vector3 tangent=Vector3.Cross(Vector3.up,V);
-  Vector3 a=Track.Downhill(P,rules.slope)-V*bit.grip+tangent*(bit.curve+Mathf.Sin(phase)*lean*.014f);
+  Vector3 a=MasteryForce()+Track.Downhill(P,rules.slope)-V*bit.grip+tangent*(bit.curve+Mathf.Sin(phase)*lean*.014f);
   // Apply the same bounded steering and lateral braking to humans and AI.
   a+=drive*bit.speed*1.65f-V*(input*.92f);
   switch(bit.driver){
@@ -242,7 +244,8 @@ public partial class Rotor:MonoBehaviour {
    // Keep this flag until both collision callbacks have consumed the same impact.
    if(other.Boosted)shock*=rules.railImpact;
    else if(Boosted)shock*=.5f;
-   shock=Clash(other,shock);
+   MasteryContact(other,force);
+   shock=Clash(other,shock)*(shield>0?.55f:1);
    float impulse=ApplyContact(other,shock,force);
    if(!Redirect(other,point.normal,force))body.AddForce(point.normal*impulse,ForceMode.Impulse);
    if(seat>=0?seat<other.seat:primary)impact?.Invoke(point.point,force,Boosted||other.Boosted,(ParryGrade)Mathf.Max((int)Timing,(int)other.Timing));

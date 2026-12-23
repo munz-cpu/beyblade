@@ -101,6 +101,7 @@ public partial class League {
  }
  UnityEngine.Video.VideoPlayer demo;
  void WatchLesson(){
+  display.gameObject.SetActive(false);
   RawShotEvents(true);tutorial=true;keyLesson=false;draggingShot=false;locked=false;pull.Reset();StopLesson();
  }
  void KeyboardLesson(){
@@ -114,7 +115,6 @@ public partial class League {
   watching=false;
  }
  void Lesson(){
-  Box(108,18,1064,684,coal);
   Text(140,40,414,"슛 연습",32,paper);
   if(Tab(738,46,200,"마우스",!keyLesson)&&keyLesson)WatchLesson();
   if(Tab(938,46,200,"키보드",keyLesson)&&!keyLesson)KeyboardLesson();
@@ -135,7 +135,6 @@ public partial class League {
   if(Button(874,615,266,"실전 연습",true)){StopLesson();draggingShot=tutorial=false;Begin(true);}
  }
  void LiveKeys(){
-  Box(140,143,1000,400,coal);
   Text(155,164,970,pull.Complete?Readout():pull.Path.Length>0?"한 키 더 입력하세요!":"강조된 구역에서 자유롭게 연습하세요.",21,muted,true);
   for(int i=0;i<Ripcord.Grid.Length;i++){
    char key=Ripcord.Grid[i];

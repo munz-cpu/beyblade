@@ -16,13 +16,22 @@ try{
   var a=(Flux.Rotor)Get("a");var c=(Flux.Command)Get("user");c.special=true;c.dash=false;c.x=c.z=0;
   a.Launch(c,1);a.body.position=new Vector3(2,0,-2);
   int count=0;float velocity=0;
+  var rules=(Flux.FluxRules)Get("rules");
+  int release=-1;
   for(int j=0;j<135;j++){
    bool before=a.Striking;
    a.Step(c,.01f);
+   if(j==0){
+    var wire=JsonUtility.FromJson<Flux.Frame>(JsonUtility.ToJson(new Flux.Frame(a)));
+    if(!a.WindingUp||wire.art<=Flux.Rotor.BankStart)throw new System.Exception("missing windup");
+   }
+   if(a.WindingUp&&a.V.magnitude>=rules.bankSpeed)throw new System.Exception("early rush");
+   if(release<0&&!a.WindingUp)release=j;
    if(!before&&a.Striking){count++;velocity=Vector3.Dot(a.V,-a.P.normalized);}
    Physics.Simulate(.01f);
   }
-  log+=$"{i}: {count} inward {velocity:F1} charge {a.charge:F2}\n";
+  if(Mathf.Abs(release*.01f-rules.strikeWindup)>.011f)throw new System.Exception("windup "+release);
+  log+=$"{i}: delay {release*.01f:F2}s {count} inward {velocity:F1} charge {a.charge:F2}\n";
   if(count!=1||velocity<20)throw new System.Exception(log);
   Call("Home","");
  }

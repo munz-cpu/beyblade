@@ -13,6 +13,8 @@ bool had=PlayerPrefs.HasKey(key);int prev=PlayerPrefs.GetInt(key);
 var original=(Command)Get("user");
 var paintKey="flux.paint.0.4";
 bool hadPaint=PlayerPrefs.HasKey(paintKey);var oldJob=PlayerPrefs.GetString(paintKey);
+const string masteryKey="flux.gear.mastery.v1";
+var priorMastery=PlayerPrefs.GetString(masteryKey,"");
 try{
  Set("xp",90);Set("practice",false);Set("roundWinner",1);Set("stage",Stage.Result);
  int before=Rank();Call("AwardRound");
@@ -28,6 +30,8 @@ try{
  for(int i=2;i<=9;i++)lines.Add((string)typeof(League).GetMethod("Unlocks",flags).Invoke(L,new object[]{i}));
  return $"LV {before}->{Rank()}, {xp} XP, paint and packet OK, unlocks "+string.Join(" / ",lines);
 }finally{
+ if(priorMastery=="")PlayerPrefs.DeleteKey(masteryKey);else PlayerPrefs.SetString(masteryKey,priorMastery);
+ Call("LoadMastery");
  if(had)PlayerPrefs.SetInt(key,prev);else PlayerPrefs.DeleteKey(key);
  if(hadPaint)PlayerPrefs.SetString(paintKey,oldJob);else PlayerPrefs.DeleteKey(paintKey);
  PlayerPrefs.Save();

@@ -55,6 +55,7 @@ public class FluxRules : ScriptableObject {
  [Range(0,1)] public float initialCharge=.52f;
  [Min(1)] public float chargeSeconds=10;
  [Range(16,34)] public float bankSpeed=26;
+ [Range(.1f,.8f)] public float strikeWindup=.35f;
  [Min(.05f)] public float parryWindow=.24f;
  [Range(5,55)] public float parryCone=30;
  [Range(.1f,.5f)] public float perfectSlowSeconds=.29f;
@@ -72,6 +73,11 @@ public class FluxRules : ScriptableObject {
  [Min(2)] public float flowPeriod=5,wavePeriod=4;
  [Range(5,23)] public float waveKick=16;
  public int target=5;
+ [Header("Gear mastery")]
+ [Min(1)] public int masterySecond=4;
+ [Min(2)] public int masteryThird=12;
+ [Min(1)] public float masteryImpact=10;
+ public MasterMove[] masteryMoves=GearBook.Create();
  [Min(1)] public int xpPerRank=100;
  public int roundXP=18,winXP=12,matchXP=24;
  public int[] bladeLevels={1,1,1,1,2,3,4,5,6,7,8,9};
@@ -83,13 +89,14 @@ public class FluxRules : ScriptableObject {
  [Range(0,1)] public float blur=.7f;
 }
 [System.Serializable] public struct Kit {
- public int b,r,t;
+ public int b,r,t,tiers;
+ public int Tier(int part)=>1+Mathf.Min(2,(tiers>>(part*2))&3);
  public PaintJob bladePaint,lockPaint,bitPaint;
  public int Id(int part)=>part==0?b:part==1?r:t;
  public void Select(int part,int index){if(part==0)b=index;else if(part==1)r=index;else t=index;}
  public PaintJob Style(int part)=>part==0?bladePaint:part==1?lockPaint:bitPaint;
  public void Paint(int part,PaintJob job){if(part==0)bladePaint=job;else if(part==1)lockPaint=job;else bitPaint=job;}
- public bool Valid=>b>=0&&b<12&&r>=0&&r<8&&t>=0&&t<8&&bladePaint.Valid&&lockPaint.Valid&&bitPaint.Valid;
+ public bool Valid=>tiers>=0&&tiers<=42&&(tiers&3)!=3&&(tiers&12)!=12&&b>=0&&b<12&&r>=0&&r<8&&t>=0&&t<8&&bladePaint.Valid&&lockPaint.Valid&&bitPaint.Valid;
 }
 [System.Serializable] public struct Command {
  public Kit kit; public float aim,tilt,power,x,z,dashX,dashZ; public bool ready,dash,rim,special,mouseShot,reverseSpin;

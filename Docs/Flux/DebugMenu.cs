@@ -1,0 +1,45 @@
+using UnityEditor;
+using System.Linq;
+using Flux;
+using UnityEngine;
+var L=UnityEngine.Object.FindAnyObjectByType<Flux.League>();
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+object Get(string k)=>typeof(Flux.League).GetField(k,flags).GetValue(L);
+void Set(string k,object v)=>typeof(Flux.League).GetField(k,flags).SetValue(L,v);
+void Call(string k,params object[] args)=>typeof(Flux.League).GetMethod(k,flags).Invoke(L,args);
+if(!Application.isPlaying||Get("source")==null||(Flux.Stage)Get("stage")!=Flux.Stage.Menu)return "busy";
+
+string key="flux.gear.mastery.v1",before=PlayerPrefs.GetString(key);
+var xp=(int)Get("xp");
+var report="";
+try{
+ if(!EditorApplication.ExecuteMenuItem("FLUX/디버그 도구"))throw new System.Exception("menu");
+ await System.Threading.Tasks.Task.Delay(220);
+ var window=Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(w=>w.GetType().Name=="FluxDebugWindow");
+ if(!window)throw new System.Exception("window");
+ report+=window.titleContent.text;
+ window.Close();
+ L.DebugMenuIntro();
+ await System.Threading.Tasks.Task.Delay(155);
+ ScreenCapture.CaptureScreenshot("Docs/Flux/MenuEntering.png");
+ await System.Threading.Tasks.Task.Delay(530);
+ ScreenCapture.CaptureScreenshot("Docs/Flux/MenuReady.png");
+ await System.Threading.Tasks.Task.Delay(200);
+ L.DebugBegin(false,3,true);
+ var a=L.DebugRotor(false);var b=L.DebugRotor(true);
+ if(!L.DebugNoRewards||L.DebugStage!=Stage.Fight||a.SpinSign==b.SpinSign)throw new System.Exception("start");
+ L.DebugApply(false,League.DebugAction.Spin,103);
+ L.DebugApply(false,League.DebugAction.Charge);
+ L.DebugApply(true,League.DebugAction.Lock);
+ if(a.spin!=103||a.charge!=1||b.Locks!=1)throw new System.Exception("commands");
+ L.DebugApply(false,League.DebugAction.Perfect);
+ L.DebugApply(true,League.DebugAction.Burst);
+ Call("FixedUpdate");
+ if(L.DebugStage!=Stage.Result||!b.burst||(int)Get("xp")!=xp||PlayerPrefs.GetString(key)!=before)throw new System.Exception("result");
+ report+=" launch spin charge lock parry burst no-reward OK";
+ L.DebugHome();
+ if(L.DebugNoRewards||!L.DebugCanStart)throw new System.Exception("reset");
+ Set("stage",Stage.Room);
+ if(L.DebugLocal)throw new System.Exception("online lock");
+ return report+" online lock OK";
+}finally{Call("Home","");}

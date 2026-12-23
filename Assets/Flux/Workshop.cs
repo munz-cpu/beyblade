@@ -7,7 +7,7 @@ public partial class League {
  static readonly string[] patterns={"기본","줄무늬","체커","불꽃","링"};
  static readonly string[] finishes={"합금","무광","크롬","컬러 메탈"};
  void Workshop(){
-  stage=Stage.Garage;slot=0;selected=user.kit.b;painting=false;
+  stage=Stage.Garage;slot=0;selected=user.kit.b;painting=details=false;
  }
  void Garage(){
   for(int j=0;j<3;j++){
@@ -15,11 +15,13 @@ public partial class League {
     slot=j;selected=user.kit.Id(j);library.Fit(display,user.kit,rules);
    }
   }
-  if(Tab(64,184,177,"부품",!painting,36)&&swap<=0)painting=false;
-  if(Tab(241,184,177,"도색 · 데칼",painting,36)&&swap<=0){
+  if(Tab(64,184,118,"부품",!painting&&!details,36)&&swap<=0)painting=details=false;
+  if(Tab(182,184,118,"숙련도",details,36)&&swap<=0){details=true;painting=false;}
+  if(Tab(300,184,118,"도색 · 데칼",painting,36)&&swap<=0){
+   details=false;
    painting=true;selected=user.kit.Id(slot);library.Fit(display,user.kit,rules);
   }
-  if(painting)PaintPanel();else BrowseParts();
+  if(details)MasterPanel();else if(painting)PaintPanel();else BrowseParts();
  }
  string PartTypeName(int id)=>FluxRules.Tip.TypeLabel(slot==0?rules.blades[id].type:slot==1?rules.locks[id].type:rules.tips[id].driver);
  void BrowseParts(){
@@ -40,12 +42,14 @@ public partial class League {
     else{pending=kit;swap=1;replaced=false;Play(Sfx.Unclip,.4f);}
    }
   }
-  Soft(64,479,354,124,16,panel);
   Text(78,487,246,PartName(slot,selected)+"   ·   "+PartTypeName(selected),18,paper);
   Text(310,489,98,Rank<Requirement(slot,selected)?"미리보기":"장착 중",15,lemon,true);
   string trait=slot==0?rules.blades[selected].Trait:slot==1?rules.locks[selected].Trait:rules.tips[selected].Trait;
   Text(78,523,341,trait,16,paper);
-  Text(78,559,332,selected!=equipped?"현재 부품과 수치를 비교해 보세요":"부품을 누르면 바로 장착됩니다",15,muted);
+  int tier=Tier(slot,selected);
+  Text(78,557,161,ProgressText(slot,selected),16,lemon);
+  string skill=rules.masteryMoves[GearBook.Index(slot,selected)+tier-1].Title;
+  if(Button(241,554,164,skill+"   ›",false,38))details=true;
  }
  void Specs(float center,int id){
   int currentId=user.kit.Id(slot);

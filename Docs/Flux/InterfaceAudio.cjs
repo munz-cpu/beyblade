@@ -33,13 +33,28 @@ function render(name,at,duration,vol,...layers){
  d.forEach((v,i)=>d[i]=.88*v/peak);
  write(root+name+'.wav',d);layer(preview,d,at,1,vol);
 }
-const bell=raw('impactBell_heavy_002'),snap=raw('toggle_002'),tick=raw('tick_001'),metal=raw('impactMetal_medium_002');
+const snap=raw('toggle_002'),tick=raw('tick_001'),metal=raw('impactMetal_medium_002');
 render('Press',.1,.088,.38,[raw('click_001'),0,1.24,.85],[tick,.013,.82,.44]);
 render('Unclip',.56,.19,.4,[snap,0,1.15,.72],[metal,.055,1.38,.44]);
 render('Latch',1.1,.23,.53,[battle('Hit0'),0,.85,.92],[snap,.042,1.29,.78],[raw('impactMetal_light_001'),.047,.91,.44]);
-for(let i=0;i<3;i++){
- const pitch=[.8,.95,1.2][i];
- render(['Three','Two','One'][i],1.65+i,.31,.52,[bell,0,pitch,.73],[battle('Heavy1'),0,.86+i*.08,.78],[tick,.062,pitch,.23]);
+// Racing start signal. Keep the original Unity resource IDs and clip gains.
+// Short ramps avoid clicks. The long signal ducks after its attack so the launch is audible.
+const startPreview=new Float32Array(hz*3.8);
+function signal(id,second,isGo){
+ const frequency=isGo?1320:660;
+ const d=new Float32Array(hz*(isGo?.56:.145));
+ const ramp=x=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
+ for(let i=0;i<d.length;i++){
+  const t=i/hz,phase=2*Math.PI*frequency*t;
+  const edge=ramp(t/.003)*ramp((d.length-i)/(hz*(isGo?.045:.012)));
+  const gain=isGo?.36*(1-.36*ramp((t-.095)/.14)):.42;
+  d[i]=gain*edge*(Math.sin(phase)+.16*Math.sin(3*phase)+.05*Math.sin(5*phase));
+ }
+ write(root+id+'.wav',d);
+ const vol=isGo?.64:.52;
+ layer(preview,d,1.65+second,1,vol);
+ layer(startPreview,d,.1+second,1,vol);
 }
-render('ShootBell',4.65,.68,.64,[bell,0,1.6,.95],[bell,.079,1.2,.6],[battle('Heavy0'),0,.8,.8],[metal,.067,1.15,.35]);
+['Three','Two','One','ShootBell'].forEach((id,i)=>signal(id,i,i===3));
+write('Docs/Flux/CountdownPreview.wav',startPreview);
 write('Docs/Flux/InterfacePreview.wav',preview);

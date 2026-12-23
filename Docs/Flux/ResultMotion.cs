@@ -7,6 +7,8 @@ void Call(string k,params object[] args)=>typeof(Flux.League).GetMethod(k,flags)
 if(!Application.isPlaying||Get("source")==null||(Flux.Stage)Get("stage")!=Flux.Stage.Menu)return "busy";
 var log="";
 var key="flux.career.xp";bool saved=PlayerPrefs.HasKey(key);int xp=PlayerPrefs.GetInt(key);
+const string masteryKey="flux.gear.mastery.v1";
+var priorMastery=PlayerPrefs.GetString(masteryKey,"");
 try{
  for(int i=0;i<3;i++){
   L.Begin(false);
@@ -31,6 +33,8 @@ try{
   Call("Home","");
  }
 }finally{
+ if(priorMastery=="")PlayerPrefs.DeleteKey(masteryKey);else PlayerPrefs.SetString(masteryKey,priorMastery);
+ Call("LoadMastery");
  if(saved)PlayerPrefs.SetInt(key,xp);else PlayerPrefs.DeleteKey(key);
  PlayerPrefs.Save();Set("xp",xp);Call("Home","");
 }

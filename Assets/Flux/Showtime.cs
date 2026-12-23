@@ -4,7 +4,7 @@ public partial class League {
 
 
  static readonly Color strikeColor=new(1,.28f,.12f);
- struct Cue { public float previous,lastCd;public int blocks;public bool cracked,below;public float crackedAt; }
+ struct Cue { public int seen;public float pulse;public string move;public float previous,lastCd;public int blocks;public bool cracked,below;public float crackedAt; }
  Cue first,second;
  float bannerAt;
 
@@ -12,6 +12,7 @@ public partial class League {
  ParryGrade bannerGrade;
  void SignatureFX(Rotor r,ref Cue cue){
   var p=r.model.position+Vector3.up*.55f;
+  GearPulse(r,ref cue,p);
   var color=strikeColor;
   if(!cue.cracked&&r.Locks==1){
    cue.cracked=true;cue.crackedAt=Time.unscaledTime;
@@ -36,7 +37,9 @@ public partial class League {
    else if(bannerGrade==ParryGrade.None){Flash(p,Color.white,54,12);Play(Sfx.Deflect,.57f);}
   }
 
-  float age=Rotor.StrikeDuration+1-r.art;
+  float age=Rotor.BankStart-r.art;
+  if(cue.previous>Rotor.BankStart&&r.Casting&&!r.WindingUp)
+   Flash(p,gold,18,8);
   if(r.Striking&&(cue.previous>Rotor.StrikeDuration||cue.previous<=0)){
    Remember(p,Sfx.Rail,color,.86f);Flash(p,color,44,18);Play(Sfx.Rail,.56f);
   }
@@ -47,6 +50,11 @@ public partial class League {
   for(int j=0;j<3;j++){
    float f=Mathf.Repeat((r.Casting?age:Time.time)*1.8f+j/3f,1);
    float size=r.Blocking?radius:!r.Striking?radius*(1-f):radius*(1+f);
+   if(r.WindingUp){
+    float remaining=Mathf.Clamp01(-age/rules.strikeWindup);
+    size=.68f+remaining*2.15f+j*.15f;
+    color=Color.Lerp(Color.white,strikeColor,remaining);
+   }
    var center=p+Vector3.up*(r.Blocking?j*.34f:f*.5f);
    var q=Quaternion.Euler(r.Blocking?j*55:12,Time.time*245+j*60,0);
    Color c=j==1?Color.white:color;c.a=.8f-.48f*f;
@@ -61,16 +69,16 @@ public partial class League {
   }
  }
  void ArtHud(Rotor me){
-  Soft(28,606,295,74,18,panel);
-  Text(44,615,274,"홍련 관통   "+(me.Ready?"스페이스":me.Casting?(me.Striking?"돌진 중":"벽으로 이동"):Mathf.FloorToInt(me.charge*100)+"%"),19,me.Ready?lemon:paper);
+  Hint(44,615,274,"홍련 관통   "+(me.Ready?"스페이스":me.WindingUp?"발동 준비":me.Casting?(me.Striking?"돌진 중":"벽으로 이동"):Mathf.FloorToInt(me.charge*100)+"%"),19,me.Ready?lemon:paper);
   Soft(45,659,259,6,3,rule);
-  Soft(45,659,259*me.charge,6,3,me.Ready?lemon:muted);
+  float fill=me.WindingUp?Mathf.Clamp01(1-(me.art-Rotor.BankStart)/rules.strikeWindup):me.charge;
+  Soft(45,659,259*fill,6,3,me.WindingUp?strikeColor:me.Ready?lemon:muted);
   var foe=free?Nearest(me):Guest?a:b;
-  if(foe&&foe.Ready){Box(498,62,284,32,panel);Text(498,62,284,"상대 준비 완료    "+"홍련 관통",16,coral,true);}
+  if(foe&&foe.Ready){Hint(498,62,284,"상대 준비 완료    "+"홍련 관통",16,coral,true);}
   float t=Time.unscaledTime-bannerAt;
   if(t<0||t>.83f)return;
   if(parried&&bannerGrade==ParryGrade.Partial){
-   if(t<.5f){Box(516,106,248,39,panel);Text(516,108,248,(rivalBanner?"상대":"나")+"    부분 패링",19,gold,true);}
+   if(t<.5f){Hint(516,108,248,(rivalBanner?"상대":"나")+"    부분 패링",19,gold,true);}
    return;
   }
   float fade=Mathf.Clamp01((.83f-t)*5);
@@ -90,10 +98,8 @@ public partial class League {
   GUI.matrix=saved*Matrix4x4.Translate(new Vector3(0,-54,0));
   float x=640-290*Mathf.Pow(Mathf.Clamp01(1-t*8),3);
   GUI.matrix=GUI.matrix*Matrix4x4.Translate(new Vector3(x,156))*Matrix4x4.Rotate(Quaternion.Euler(0,0,-4))*Matrix4x4.Translate(new Vector3(-x,-156));
-  Box(x-218,117,436,74,new Color(coal.r,coal.g,coal.b,.95f*fade));
-  Box(x-238,113,422,4,accent);Box(x-173,191,410,4,accent);
-  Text(x-206,135,118,rivalBanner?"상대":"나",19,accent,true);
-  Text(x-87,121,293,parried?(bannerGrade==ParryGrade.Perfect?"완벽 패링":bannerGrade==ParryGrade.Partial?"부분 패링":"패링"):"홍련 관통",36,new Color(1,1,1,fade),true);
+  Hint(x-206,135,118,rivalBanner?"상대":"나",19,accent,true);
+  Hint(x-87,121,293,parried?(bannerGrade==ParryGrade.Perfect?"완벽 패링":bannerGrade==ParryGrade.Partial?"부분 패링":"패링"):"홍련 관통",36,new Color(1,1,1,fade),true);
   GUI.matrix=saved;
  }
 }

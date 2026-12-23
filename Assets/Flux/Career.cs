@@ -15,6 +15,7 @@ public partial class League {
   return names;
  }
  void LoadCareer(){
+  LoadMastery();
   xp=Mathf.Max(0,PlayerPrefs.GetInt(ExperienceKey));
   for(int slot=0;slot<3;slot++){
    if(Requirement(slot,user.kit.Id(slot))>Rank)user.kit.Select(slot,0);
@@ -28,10 +29,14 @@ public partial class League {
  }
  void AwardRound(){
   gained=0;
+#if UNITY_EDITOR
+  if(debugRound)return;
+#endif
   if(practice||roundWinner==0)return;
   priorRank=Rank;
   bool win=free?roundWinner==localSeat+1:roundWinner==(Guest?-1:1);
   gained=rules.roundXP+(win?rules.winXP:0)+(win&&stage==Stage.Final?rules.matchXP:0);
+  EarnMastery(win);
   xp+=gained;
   PlayerPrefs.SetInt(ExperienceKey,xp);
   PlayerPrefs.Save();

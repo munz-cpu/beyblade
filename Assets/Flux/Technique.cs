@@ -5,6 +5,8 @@ public partial class Rotor {
  public int counters;
  public const float StrikeDuration=.74f;
  Vector3 bankDirection,bankNormal;
+ public const float BankStart=StrikeDuration+1;
+ public bool WindingUp=>art>BankStart;
  public bool Casting=>art>0;
  public bool Blocking=>guard>0;
  public bool Striking=>Casting&&art<=StrikeDuration;
@@ -15,7 +17,7 @@ public partial class Rotor {
   counters=0;art=guard=0;bankNormal=Vector3.zero;
  }
  bool CatchWall(Collision c){
-  if(art<=StrikeDuration||body.isKinematic||!(c.collider is MeshCollider))return false;
+  if(WindingUp||art<=StrikeDuration||body.isKinematic||!(c.collider is MeshCollider))return false;
   bankNormal=Vector3.ProjectOnPlane(c.GetContact(0).normal,Vector3.up).normalized;
   return true;
  }
@@ -25,9 +27,20 @@ public partial class Rotor {
   if(guard<.0001f)guard=0;
   if(!Casting)charge=Mathf.Min(1,charge+dt*(riding?2.4f:1)/rules.chargeSeconds);
   if(u.special&&Ready){
-   charge=0;art=StrikeDuration+1;spin-=4;
+   charge=0;art=BankStart+rules.strikeWindup;spin-=4;
    riding=assisted=false;grace=boostTime=0;rail=art;
    bankNormal=Vector3.zero;
+   body.linearVelocity=V*.35f;
+   return;
+  }
+  // Encode preparation in the replicated art timer. Ignore walls until propulsion begins.
+  if(WindingUp){
+   art-=dt;
+   if(art>BankStart+.0001f){
+    body.linearVelocity=V*Mathf.Exp(-dt*5);
+    return;
+   }
+   art=BankStart;
    bankDirection=P.sqrMagnitude>.16f?P.normalized:foe?(P-foe.P).normalized:-u.Move.normalized;
    if(bankDirection.sqrMagnitude<.01f)bankDirection=Vector3.back;
   }

@@ -179,4 +179,24 @@ unity cmd console status
 - 팽이끼리의 일반 충돌은 세기와 무관하게 실제 배틀 녹음 Heavy1과 Heavy0을 교대로 사용한다. 충격량과 충돌 간격으로 음량을 조절하며 리플레이에도 같은 클립을 기록한다. Docs/Flux/ContactPreview.wav는 약한 순서부터 네 단계의 음량 예시다.
 
 - 버튼, 탭, 도색은 Press를 사용한다. 실제 부품 교체 시 Unclip과 조립 완료 시 Latch를 재생한다. 보상 숫자는 기존 Menu와 Fit을 유지한다. 3·2·1과 발사 신호는 Three, Two, One, ShootBell로 구분하며 게스트도 표시된 시간에 맞춰 재생한다.
-- 추가 음원은 Kenney [Interface Sounds](https://kenney.nl/assets/interface-sounds)와 [Impact Sounds](https://kenney.nl/assets/impact-sounds), Sadiquecat 배틀 녹음을 자르고 속도·음량을 조절해 겹친 CC0 편집본이다. Assets/Flux/SoundSources의 interface-sounds.txt, impact-sounds.txt, Battle794834.txt 참조. Unity 에디터에서 Docs/Flux/DecodeUI.cs 실행 후 node Docs/Flux/InterfaceAudio.cjs로 재생성한다. 미리듣기는 Docs/Flux/InterfacePreview.wav, 플레이 모드 검사는 Docs/Flux/InterfaceCheck.cs.
+- 버튼과 기어 교체 음원은 Kenney [Interface Sounds](https://kenney.nl/assets/interface-sounds)와 [Impact Sounds](https://kenney.nl/assets/impact-sounds), Sadiquecat 배틀 녹음을 자르고 속도·음량을 조절해 겹친 CC0 편집본이다. Assets/Flux/SoundSources의 interface-sounds.txt, impact-sounds.txt, Battle794834.txt 참조. Unity 에디터에서 Docs/Flux/DecodeUI.cs 실행 후 node Docs/Flux/InterfaceAudio.cjs로 재생성한다. 미리듣기는 Docs/Flux/InterfacePreview.wav, 플레이 모드 검사는 Docs/Flux/InterfaceCheck.cs.
+- 카운트다운만 레이싱 전자 신호음을 사용한다. Three, Two, One은 동일한 660 Hz 145 ms, ShootBell은 1320 Hz 560 ms이며 발사음을 위해 뒤쪽 음량을 낮춘다. 미리듣기는 Docs/Flux/CountdownPreview.wav에 있다.
+
+## 부품 숙련도
+- 블레이드 12개, 래칫 8개, 드라이버 8개마다 숙련도를 따로 저장한다. 키는 flux.gear.mastery.v1이며 부품 종류와 기존 ID 순서로 28개 점수를 보관한다. 기존 계정은 1단계부터 시작한다. 장착 중인 세 부품은 유효 라운드마다 각각 1점, 승리 시 총 2점을 받는다. 연습과 본인 실격은 제외한다.
+- 숙련도 1은 기본 효과, 누적 4점과 12점에 2, 3단계 효과가 추가된다. 각 효과는 라운드당 한 번만 발동한다. 기어와 도색의 숙련도 탭에서 선택 부품의 발동 조건을 본다. 발동한 팽이에 링이 뜨고 내 효과명은 화면 아래에 표시한다. 조작 불가에서도 장비에 의한 자동 효과는 유지한다.
+- GearBook.cs에 28개 부품의 84개 단계별 효과가 있다. FluxRules의 masteryMoves 배열은 부품마다 연속 3칸이다. GearPhysics.cs는 발동과 회전, 운동량, 기울기 및 충격 처리를 맡는다. Mastery.cs는 저장, 표시, 보상을 담당한다. 일반 AI는 1단계를 사용한다.
+- 온라인은 같은 버전끼리 연결한다. Kit.tiers는 각 부품의 단계에서 1을 뺀 값을 2비트씩 담는다. 로비와 다음 판 준비 시 반영한다. 호스트가 전투를 계산하고 Frame.procs의 9비트로 발동 여부를 전송한다. 숙련도 원본은 로컬 저장값이므로 온라인 계정 인증이나 위변조 방지를 제공하지 않는다.
+- Docs/Flux/Mastery.cs는 플레이 모드 메인 메뉴에서 점수 저장과 복원, 84개 발동, 단계 잠금, Orbit과 Quill 차이를 확인한다. 테스트 종료 시 사용자 저장값을 복원한다.
+
+## 에디터 디버그와 메뉴 연출
+- Unity 상단 FLUX > 디버그 도구에서 플레이 모드를 시작하고, 메인 메뉴에서 장착한 팽이로 AI와 즉시 발사한다. 테스트 숙련도는 내 팽이의 세 부품에 첫 라운드 동안만 적용하며 저장하지 않는다. FLUX > 게임 규칙 선택은 Resources/League 설정 에셋을 선택한다.
+- 로컬 전투에서 양쪽 회전력, 속도, 내구도를 확인하고 스킬 충전, 내구도 감소, 버스트, 정지와 패링 연출을 시험한다. 패링 버튼은 연출 전용이다. 디버그 개입 이후 메인 메뉴로 복귀할 때까지 보상을 지급하지 않는다. 온라인에서는 변경을 차단한다. 창은 Editor/FluxDebugWindow.cs, 실행 코드는 UNITY_EDITOR로 제한한 EditorDebug.cs에 있다.
+- 메뉴 진입 시 MenuStyle.cs의 BeginMenu, MenuPart, EndMenu가 실시간 기준으로 그룹별 위치와 투명도를 조절한다. 재생 중 GUI.matrix와 GUI.color, GUI.enabled 복원을 유지한다. 메인 메뉴에서 Docs/Flux/DebugMenu.cs로 도구와 보상 차단, 연출을 점검할 수 있다.
+
+### 진행도 편집과 홍련 관통 준비 시간
+- 플레이 모드의 메인 메뉴나 기어 화면에서 FLUX > 디버그 도구 > 내 진행도를 사용한다. 레벨 1~9를 변경하면 현재 레벨 안의 XP 나머지는 유지한다. 전체 해금은 레벨 9를 적용한다. 레벨을 내려 다시 잠긴 장착 부품은 기본 부품으로 바꾸며 숙련도와 도색 기록은 보존한다.
+- 블레이드, 래칫, 드라이버의 개별 숙련도는 단계 버튼이나 점수 슬라이더로 선택한 후 적용한다. 진행도 편집은 로컬 저장에 반영되고, 즉시 발사 테스트의 숙련도 설정은 일시적이다. 온라인과 전투 중에는 진행도를 편집할 수 없다.
+- 스페이스 홍련 관통의 준비 시간은 FluxRules.strikeWindup 기본 0.35초다. 발동 중 감속하며 수축하는 링을 표시하고 준비 중의 벽 접촉은 반사 판정에서 제외한다. 기존 art 값에 준비 시간을 포함해 게스트에 동기화한다. 우클릭 일반 돌진, 레일 강습 및 패링 입력에는 지연을 추가하지 않는다.
+- Docs/Flux/ProgressDebug.cs는 기존 저장을 복원하며 편집 기능을 검사하고 Docs/Flux/BankShot.cs는 경기장별 준비 시간과 반사를 검사한다.
+- 설명과 조작 안내는 별도 배경 상자를 그리지 않는다. 경기장 위 문구는 Hint로 글자에만 그림자를 넣는다. 버튼, 선택 상태, 점수와 보상, 게이지는 기존 대비를 유지한다. 에디터 안내는 줄바꿈 라벨로 표시한다.

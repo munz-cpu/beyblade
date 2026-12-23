@@ -77,8 +77,7 @@ public partial class League {
   }
   GUI.matrix=saved;
   if(available){
-   Box(center.x-39,center.y+outer+7,78,25,panel);
-   Text(center.x-39,center.y+outer+4,78,"우클릭",16,color,true);
+   Hint(center.x-39,center.y+outer+4,78,"우클릭",16,color,true);
   }
  }
 }

@@ -51,6 +51,10 @@ public partial class League:MonoBehaviour {
   slow=0;Time.timeScale=1;shake=0;ResetShotFx();first=second=default;bannerAt=-10;
  }
  void Home(string note=""){
+#if UNITY_EDITOR
+  debugRound=false;
+#endif
+  menuPage=-1;
   link?.Dispose();link=null;latest=null;Clean();LobbyStart();epoch=eventId=0;
   arena=Mathf.Clamp(PlayerPrefs.GetInt(CourtKey),0,courts.Length-1);
   if(tutorial)StopLesson();
@@ -59,6 +63,7 @@ public partial class League:MonoBehaviour {
   ShowKit();
  }
  void ShowKit(){
+  RefreshTiers();
   preview=display;
   display.gameObject.SetActive(true);
   library.Fit(preview,user.kit,rules);
@@ -87,6 +92,7 @@ public partial class League:MonoBehaviour {
   if(!practice)b=Equip(Guest?user.kit:remote.kit,-1);
  }
  public void Begin(bool solo){
+  gearReward="";
   if(solo)launchOnly=false;
   practice=solo;round=left=right=0;
   if(link==null){
@@ -209,6 +215,7 @@ public partial class League:MonoBehaviour {
     return;
    }
    var previous=remote;var kit=remote.kit;remote=p.input;
+   if(stage>=Stage.Result&&p.input.ready)kit.tiers=p.input.kit.tiers;
    remote.special|=previous.special;
    if(previous.dash){
     remote.dash=true;remote.dashX=previous.dashX;remote.dashZ=previous.dashZ;

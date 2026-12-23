@@ -16,12 +16,12 @@ using System.Threading.Tasks;
 namespace Flux {
 public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Final }
 [Serializable] public struct Frame {
- public float charge,art,guard; public int counters;
+ public float charge,art,guard; public int counters,procs;
  public ParryGrade grade; public Vector3 velocity;
  public Vector3 p; public float spin,lean,stress,cd; public bool burst,riding,boost,reverseSpin;
- public Frame(Rotor a){reverseSpin=a.SpinSign<0;grade=a.lastParry;velocity=a.body.isKinematic?a.finishVelocity:a.V;charge=a.charge;art=a.art;guard=a.guard;counters=a.counters;p=a.P;spin=a.spin;lean=a.lean;stress=a.stress;cd=a.cd;burst=a.burst;riding=a.riding;boost=a.Boosted;}
+ public Frame(Rotor a){procs=a.procs;reverseSpin=a.SpinSign<0;grade=a.lastParry;velocity=a.body.isKinematic?a.finishVelocity:a.V;charge=a.charge;art=a.art;guard=a.guard;counters=a.counters;p=a.P;spin=a.spin;lean=a.lean;stress=a.stress;cd=a.cd;burst=a.burst;riding=a.riding;boost=a.Boosted;}
  public void Apply(Rotor a,bool snap){
-  a.lastParry=grade;a.remoteVelocity=velocity;
+  a.procs=procs&511;a.lastParry=grade;a.remoteVelocity=velocity;
   a.charge=charge;a.art=art;a.guard=guard;a.counters=counters;
   a.transform.position=snap?p:Vector3.Lerp(a.transform.position,p,1-Mathf.Exp(-24*Time.unscaledDeltaTime));
   spin=Mathf.Clamp(spin,0,210);

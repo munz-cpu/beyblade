@@ -17,6 +17,10 @@ try{
   var a=(Rotor)Get("a");var b=(Rotor)Get("b");
   var u=(Command)Get("user");
   var rules=(FluxRules)Get("rules");
+  // Isolate spin transfer from on-hit traits such as Quill's first strike.
+  u.kit=new Kit{b=6,r=2,t=2};
+  a.Setup(rules,u.kit,Vector3.back*2,(PartsLibrary)Get("library"));
+  typeof(Rotor).GetField("allowSpinTransfer",flags).SetValue(a,n!=0);
   b.Setup(rules,u.kit,new Vector3(0,0,2),(PartsLibrary)Get("library"));
   typeof(Rotor).GetField("allowSpinTransfer",flags).SetValue(b,n!=0);
   float radius=a.GetComponent<SphereCollider>().radius;

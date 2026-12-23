@@ -5,7 +5,8 @@ public partial class League {
  GUIStyle label;
  Font font;
  void Box(float x,float y,float w,float h,Color c){
-  GUI.color=c;GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);GUI.color=Color.white;
+  var old=GUI.color;GUI.color=old*c;
+  GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);GUI.color=old;
  }
  void Text(float x,float y,float w,string text,int size=19,Color? color=null,bool center=false){
   label.fontSize=size;label.fontStyle=size>=21?FontStyle.Bold:FontStyle.Normal;label.normal.textColor=color??paper;
@@ -40,8 +41,15 @@ public partial class League {
   if(!focused&&string.IsNullOrEmpty(s))Text(81,y+7,309,"방 코드 입력",17,muted);
   return GUI.TextField(new Rect(80,y,320,48),s,64,style);
  }
+ void Hint(float x,float y,float w,string text,int size,Color color,bool center=false){
+  if(Event.current.type!=EventType.Repaint)return;
+  var shadow=new Color(coal.r,coal.g,coal.b,color.a*.92f);
+  Text(x,y+1.8f,w,text,size,shadow,center);
+  Text(x-.9f,y+.7f,w,text,size,shadow,center);
+  Text(x+.9f,y+.7f,w,text,size,shadow,center);
+  Text(x,y,w,text,size,color,center);
+ }
  void ControlRow(float y,string control,string action){
-  Soft(65,y,136,34,9,surface);
   Text(65,y+1,136,control,16,paper,true);
   Text(221,y+1,218,action,17,muted);
  }
@@ -55,13 +63,17 @@ public partial class League {
   }
   float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
   GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2),Quaternion.identity,Vector3.one*scale);
-  if(tutorial){Lesson();return;}
-  if(picking){CourtMenu();return;}
+  if(tutorial){menuPage=-1;Lesson();return;}
   if(stage<=Stage.Room){
+   BeginMenu();
+   if(picking){MenuPart(0,-26);CourtMenu();EndMenu();return;}
+   MenuPart(.04f,0,-18);
    CareerBar();
+   MenuPart(0,-36);
    if(stage!=Stage.Menu){
     Text(63,51,389,stage==Stage.Garage?"기어와 도색":stage==Stage.Options?"설정":"온라인 대전",36);
    }
+   MenuPart(.055f);
    if(stage==Stage.Menu)MainNavigation();
    else if(stage==Stage.Garage)Garage();
    else if(stage==Stage.Options){
@@ -74,11 +86,15 @@ public partial class League {
     ControlRow(504,"스페이스","벽 반동 후 돌진");
     ControlRow(546,"Esc","메뉴로 돌아가기");
    }else Room();
+   MenuPart(.13f,0,16);
    if(stage!=Stage.Menu&&stage<=Stage.Room&&Button(65,619,350,"메뉴로 돌아가기")){
     PlayerPrefs.SetFloat("flux.sound",volume);PlayerPrefs.SetFloat("flux.shake",motion);Home();
    }
+   MenuPart(.12f,0,20);
    if(preview&&!picking)Caption();
-  }else Battle(scale);
+   EndMenu();
+   if(preview&&!picking)InspectPart();
+  }else{menuPage=-1;Battle(scale);}
  }
  void Room(){
   if(link==null){
@@ -256,7 +272,10 @@ public partial class League {
     RewardRow(t-.32f,319,"획득 점수","+"+shownPoints,paper);
     RewardRow(t-.52f,375,"경험치","+"+shownXP+" XP",lemon);
     RewardRow(t-.74f,431,"누적 점수",tally,paper);
-    if(t>=1.6f&&gained>0&&Rank>priorRank)FloatingText(170,459,940,$"LV {Rank}     {Unlocks(Rank)} 해제",19,lemon);
+    if(t>=1.6f&&gained>0){
+     string reward=(Rank>priorRank?$"LV {Rank}  {Unlocks(Rank)} 해제     ":"")+gearReward;
+     FloatingText(105,459,1070,reward,18,lemon);
+    }
    }
   }
   if(free){
@@ -274,6 +293,7 @@ public partial class League {
  }
 
  void Battle(float scale){
+  MasterBanner();
   if(free){FreeHud(scale);return;}
   if(stage==Stage.Fight)PerfectBurst(scale);
   if(stage<=Stage.Fight)ArenaNotice();
@@ -289,15 +309,13 @@ public partial class League {
    DrawDestination(scale);DrawParry(scale);ArtHud(Guest?b:a);
    var mine=Guest?b:a;
    if(mine.Boosted||mine.riding){
-    Box(435,591,410,42,panel);
-    Text(435,594,410,mine.Boosted?"레일 강습":mine.RailReady?"우클릭으로 레일 강습":"레일 주행",20,lemon,true);
+    Hint(435,594,410,mine.Boosted?"레일 강습":mine.RailReady?"우클릭으로 레일 강습":"레일 주행",20,lemon,true);
    }
    if(Time.unscaledTime<shotFeedback&&Time.unscaledTime-bannerAt>.83f){
-    Box(437,92,406,43,panel);Text(437,96,406,Readout(),18,lemon,true);
+    Hint(437,96,406,Readout(),18,lemon,true);
    }
    var cd=(Guest?b:a).cd;
-   Soft(1015,606,236,46,15,panel);
-   Text(1029,611,210,cd>0?"돌진    "+cd.ToString("0.0")+"초":"우클릭    돌진 · 패링",17,cd>0?muted:paper,true);
+   Hint(1029,611,210,cd>0?"돌진    "+cd.ToString("0.0")+"초":"우클릭    돌진 · 패링",17,cd>0?muted:paper,true);
   }else{
    if(showReplay){
     if(reviewing){DamageTag(a,replayBlue);if(b)DamageTag(b,replayGold);}

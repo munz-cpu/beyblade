@@ -108,7 +108,10 @@ public partial class League {
    var prev=commands[i];var input=p.input;
    if(prev.dash){input.dash=true;input.dashX=prev.dashX;input.dashZ=prev.dashZ;}
    input.special|=prev.special;input.kit=seats[i].kit;commands[i]=input;
-  }else if(stage>=Stage.Result)seats[i].ready=p.input.ready;
+  }else if(stage>=Stage.Result){
+   seats[i].ready=p.input.ready;
+   if(p.input.ready)seats[i].kit.tiers=p.input.kit.tiers;
+  }
  }
  void ResolveFree(){
   timer=Remaining;seats[0].launched=locked;
@@ -281,8 +284,7 @@ public partial class League {
    }
    if(stage==Stage.Count||stage==Stage.Aim)DrawShot();
    else if(WatchingOut){
-    Box(432,601,416,47,panel);
-    Text(432,604,416,seats[localSeat].outcome==3?"발사 실격  ·  관전 중":"탈락  ·  관전 중",20,paper,true);
+    Hint(432,604,416,seats[localSeat].outcome==3?"발사 실격  ·  관전 중":"탈락  ·  관전 중",20,paper,true);
    }else if(!launchOnly){
     DrawDestination(scale);DrawParry(scale);ArtHud(Mine);
     Text(982,601,270,Mine.cd>0?$"돌진   {Mine.cd:F1}초":"우클릭   돌진 · 패링",17,paper,true);
