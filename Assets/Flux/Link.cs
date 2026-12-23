@@ -3,12 +3,15 @@ using System;
 using Unity.Collections;
 using Unity.Networking.Transport;
 using Unity.Networking.Transport.Relay;
+using Unity.Networking.Transport.Utilities;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
 
 using System.Text;
+using System.IO;
+using System.IO.Compression;
 using System.Threading.Tasks;
 namespace Flux {
 public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Final }
@@ -16,7 +19,7 @@ public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Fina
  public float charge,art,guard; public int counters;
  public ParryGrade grade; public Vector3 velocity;
  public Vector3 p; public float spin,lean,stress,cd; public bool burst,riding,boost;
- public Frame(Rotor a){grade=a.lastParry;velocity=a.V;charge=a.charge;art=a.art;guard=a.guard;counters=a.counters;p=a.P;spin=a.spin;lean=a.lean;stress=a.stress;cd=a.cd;burst=a.burst;riding=a.riding;boost=a.Boosted;}
+ public Frame(Rotor a){grade=a.lastParry;velocity=a.body.isKinematic?a.finishVelocity:a.V;charge=a.charge;art=a.art;guard=a.guard;counters=a.counters;p=a.P;spin=a.spin;lean=a.lean;stress=a.stress;cd=a.cd;burst=a.burst;riding=a.riding;boost=a.Boosted;}
  public void Apply(Rotor a,bool snap){
   a.lastParry=grade;a.remoteVelocity=velocity;
   a.charge=charge;a.art=art;a.guard=guard;a.counters=counters;
@@ -27,6 +30,9 @@ public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Fina
  }
 }
 [Serializable] public class Packet {
+ public int slot;
+ public Seat[] roster;
+ public bool free;
  public int epoch,left,right,round,eventId,winner;
  public int arena,fieldEvent;
  public float fieldTime;
@@ -45,12 +51,20 @@ public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Fina
 public sealed class Link:IDisposable {
  NetworkDriver driver;
  NetworkPipeline pipeline;
- NetworkConnection peer;
+ public const int Seats=6;
+ public bool Joinable=true;
+ public Action<int> Left;
+ readonly NetworkConnection[] peers=new NetworkConnection[Seats];
+ readonly bool[] connected=new bool[Seats],activePeer=new bool[Seats];
+ readonly float[] seen=new float[Seats];
  Task opening;
- bool disposed,connected;
+ bool disposed;
  static int onlineCount;
  static bool previousBackground;
- bool active;
+ bool active,webSocket;
+#if UNITY_EDITOR
+ bool ipc;
+#endif
  float last,next;
  string pending;
  public bool host {get;private set;}
@@ -80,28 +94,66 @@ public sealed class Link:IDisposable {
   RelayServerData data;
   var service=RelayService.Instance;
   if(host){
-   var allocation=await service.CreateAllocationAsync(1);
+   var allocation=await service.CreateAllocationAsync(Seats-1);
    if(disposed)return;
    pending=await service.GetJoinCodeAsync(allocation.AllocationId);
-   data=allocation.ToRelayServerData("dtls");
+   data=allocation.ToRelayServerData(webSocket?"wss":"dtls");
   }else{
    var allocation=await service.JoinAllocationAsync(pending);
-   data=allocation.ToRelayServerData("dtls");
+   data=allocation.ToRelayServerData(webSocket?"wss":"dtls");
   }
   if(disposed||!Application.isPlaying)return;
   var settings=new NetworkSettings(Allocator.Temp);
   try{
    settings.WithRelayParameters(ref data);
-   driver=NetworkDriver.Create(settings);
+   settings.WithFragmentationStageParameters(payloadCapacity:16384);
+   driver=webSocket?NetworkDriver.Create(new WebSocketNetworkInterface(),settings):NetworkDriver.Create(settings);
   }finally{settings.Dispose();}
   pipeline=driver.CreatePipeline(typeof(FragmentationPipelineStage),typeof(ReliableSequencedPipelineStage));
   if(driver.Bind(NetworkEndpoint.AnyIpv4)!=0)throw new Exception("Relay bind");
   if(host){
    if(driver.Listen()!=0)throw new Exception("Relay listen");
-  }else peer=driver.Connect();
+  }else{peers[0]=driver.Connect();seen[0]=Time.realtimeSinceStartup;}
   last=Time.realtimeSinceStartup;
  }
+#if UNITY_EDITOR
+ // Exercise the real pipeline and slot routing without an external service.
+ public void OpenTest(bool create,ushort port){
+  ipc=true;host=create;code=pending="IPC";last=Time.realtimeSinceStartup;
+  var settings=new NetworkSettings(Allocator.Temp);
+  settings.WithFragmentationStageParameters(payloadCapacity:16384);
+  driver=NetworkDriver.Create(new IPCNetworkInterface(),settings);
+  settings.Dispose();
+  pipeline=driver.CreatePipeline(typeof(FragmentationPipelineStage),typeof(ReliableSequencedPipelineStage));
+  var address=NetworkEndpoint.LoopbackIpv4.WithPort(port);
+  if(create){
+   if(driver.Bind(address)!=0||driver.Listen()!=0)throw new Exception("Test bind");
+  }else{peers[0]=driver.Connect(address);seen[0]=last;}
+ }
+#endif
+ // One compressed world snapshot shared by all guests. The connection owns its slot.
+ static byte[] Encode(Packet p,bool server){
+  var raw=Encoding.UTF8.GetBytes(JsonUtility.ToJson(p));
+  if(!server)return raw;
+  using var output=new MemoryStream();
+  using(var zip=new DeflateStream(output,System.IO.Compression.CompressionLevel.Fastest,true))zip.Write(raw,0,raw.Length);
+  return output.ToArray();
+ }
+ readonly byte[] decoded=new byte[16384];
+ Packet Decode(byte[] payload){
+  if(host)return JsonUtility.FromJson<Packet>(Encoding.UTF8.GetString(payload));
+  using var input=new MemoryStream(payload);
+  using var zip=new DeflateStream(input,CompressionMode.Decompress);
+  int size=0;
+  while(size<decoded.Length){
+   int n=zip.Read(decoded,size,decoded.Length-size);
+   if(n==0)return JsonUtility.FromJson<Packet>(Encoding.UTF8.GetString(decoded,0,size));
+   size+=n;
+  }
+  throw new FormatException("Relay 패킷 크기 초과");
+ }
  public void Tick(Action<Packet> read,Func<Packet> make){
+  if(!Application.isPlaying||disposed)return;
   float now=Time.realtimeSinceStartup;
   if(opening!=null){
    if(now-last>40)throw new TimeoutException("Relay 연결 시간 초과");
@@ -114,43 +166,79 @@ public sealed class Link:IDisposable {
    opening=null;
   }
   driver.ScheduleUpdate().Complete();
+#if UNITY_EDITOR
+  var status=ipc?RelayConnectionStatus.Established:driver.GetRelayConnectionStatus();
+#else
   var status=driver.GetRelayConnectionStatus();
+#endif
+  if(code==null&&!webSocket&&status!=RelayConnectionStatus.Established&&
+     (status==RelayConnectionStatus.AllocationInvalid||now-last>8)){
+   driver.Dispose();driver=default;peers[0]=default;connected[0]=false;
+   webSocket=true;last=now;opening=StartRelay();return;
+  }
   if(status==RelayConnectionStatus.AllocationInvalid)throw new Exception("Relay 연결이 종료되었습니다.");
   if(status==RelayConnectionStatus.Established)code=pending;
-  if(host&&!peer.IsCreated&&code!=null){
-   peer=driver.Accept();
-   if(!peer.IsCreated)return;
-   connected=true;last=now;
+  if(host&&code!=null){
+   NetworkConnection incoming;
+   while((incoming=driver.Accept()).IsCreated){
+    int id=1;
+    while(id<Seats&&peers[id].IsCreated)id++;
+    if(!Joinable||id==Seats){driver.Disconnect(incoming);continue;}
+    peers[id]=incoming;connected[id]=true;seen[id]=now;
+   }
   }
-  if(now-last>15)throw new TimeoutException("Relay 응답 시간 초과");
-  if(!peer.IsCreated)return;
-  NetworkEvent.Type evt;
-  while((evt=driver.PopEventForConnection(peer,out var reader))!=NetworkEvent.Type.Empty){
-   if(evt==NetworkEvent.Type.Disconnect)throw new Exception("상대와 연결이 끊겼습니다.");
-   if(evt==NetworkEvent.Type.Connect)connected=true;
-   if(evt!=NetworkEvent.Type.Data)continue;
-   if(reader.Length>16384)throw new FormatException();
-   var payload=new byte[reader.Length];
-   reader.ReadBytes(payload.AsSpan());
-   var p=JsonUtility.FromJson<Packet>(Encoding.UTF8.GetString(payload));
- 
-   if(p==null||!p.input.kit.Valid||!(Mathf.Abs(p.input.aim)<=70&&p.input.power>=0&&p.input.power<=1&&p.input.tilt>=0&&p.input.tilt<=32&&Mathf.Abs(p.input.x)<=1&&Mathf.Abs(p.input.z)<=1&&Mathf.Abs(p.input.dashX)<=1&&Mathf.Abs(p.input.dashZ)<=1))throw new FormatException();
-   read(p);last=now;Live=true;
+  if(code==null&&now-last>15)throw new TimeoutException("Relay 응답 시간 초과");
+  bool send=now>=next;
+  if(send)next=now+(host?.05f:.032f);
+  byte[] bytes=null;
+  Live=false;
+  for(int id=host?1:0;id<(host?Seats:1);id++){
+   var peer=peers[id];
+   if(!peer.IsCreated)continue;
+   bool drop=false;
+   NetworkEvent.Type evt;
+   while((evt=driver.PopEventForConnection(peer,out var reader))!=NetworkEvent.Type.Empty){
+    if(evt==NetworkEvent.Type.Disconnect){drop=true;break;}
+    if(evt==NetworkEvent.Type.Connect)connected[id]=true;
+    if(evt!=NetworkEvent.Type.Data)continue;
+    if(reader.Length>(host?4096:16384)){drop=true;break;}
+    if(reader.Length<2){drop=true;break;}
+    int assigned=host?id:reader.ReadByte();
+    var payload=new byte[reader.Length-(host?0:1)];reader.ReadBytes(payload.AsSpan());
+    try{
+     var p=Decode(payload);
+     if(p==null||!p.input.kit.Valid||!(Mathf.Abs(p.input.aim)<=360&&p.input.power>=0&&p.input.power<=1&&p.input.tilt>=0&&p.input.tilt<=32&&Mathf.Abs(p.input.x)<=1&&Mathf.Abs(p.input.z)<=1&&Mathf.Abs(p.input.dashX)<=1&&Mathf.Abs(p.input.dashZ)<=1))throw new FormatException();
+     p.slot=assigned;
+     read(p);seen[id]=now;activePeer[id]=true;
+    }catch(Exception ex) when(host&&(ex is FormatException||ex is ArgumentException)){drop=true;break;}
+   }
+   if(drop||now-seen[id]>15){
+    if(!host)throw new Exception("방과 연결이 끊겼거나 이미 경기가 시작되었습니다.");
+    driver.Disconnect(peer);peers[id]=default;activePeer[id]=connected[id]=false;
+    Left?.Invoke(id);continue;
+   }
+   Live|=activePeer[id];
+   if(!connected[id]||!send)continue;
+   if(driver.BeginSend(pipeline,peer,out var writer)!=0)continue;
+   if(bytes==null){
+    var snapshot=make();
+    bytes=Encode(snapshot,host);
+    if(snapshot.stage==Stage.Room||snapshot.stage>=Stage.Result)next=now+.15f;
+   }
+   if(host)writer.WriteByte((byte)id);
+   if(bytes.Length+writer.Length>writer.Capacity){driver.AbortSend(writer);throw new FormatException("Relay 패킷 크기 초과");}
+   writer.WriteBytes(bytes.AsSpan());
+   driver.EndSend(writer);
   }
-  if(!connected||now<next)return;
-  if(driver.BeginSend(pipeline,peer,out var writer)!=0)return;
-  var bytes=Encoding.UTF8.GetBytes(JsonUtility.ToJson(make()));
-  if(bytes.Length>writer.Capacity){driver.AbortSend(writer);throw new FormatException();}
-  writer.WriteBytes(bytes.AsSpan());
-  if(driver.EndSend(writer)<0)throw new Exception("Relay 전송 실패");
-  next=now+.032f;
  }
+
  public void Dispose(){
   if(disposed)return;
   disposed=true;Live=false;
   if(active&&--onlineCount==0)Application.runInBackground=previousBackground;
   if(!driver.IsCreated)return;
-  if(peer.IsCreated){driver.Disconnect(peer);driver.ScheduleFlushSend().Complete();}
+  foreach(var peer in peers)if(peer.IsCreated)driver.Disconnect(peer);
+  driver.ScheduleFlushSend().Complete();
   driver.Dispose();
  }
 }

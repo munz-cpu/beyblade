@@ -46,7 +46,7 @@ public partial class League {
  void CommitShot(){
   Play(Sfx.Launch,.32f+.45f*pull.Power);
   if(tutorial)return;
-  pull.Apply(ref user,Guest);locked=true;
+  pull.Apply(ref user,Guest&&!free);locked=true;
 
  }
  void ResetShot(){

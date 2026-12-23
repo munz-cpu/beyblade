@@ -13,6 +13,7 @@ public partial class Rotor {
   var mine=Timing;
   var theirs=foe.Timing;
   if(mine==ParryGrade.None&&theirs==ParryGrade.None)return false;
+  if(theirs!=ParryGrade.None){art=0;bankNormal=Vector3.zero;}
   normal.y=0;normal.Normalize();
   float strength=Mathf.Clamp(speed,6,34);
   if(mine!=ParryGrade.None){
@@ -42,8 +43,9 @@ public partial class Rotor {
 public partial class League {
  void DrawParry(float scale){
   if(!b||Event.current.type!=EventType.Repaint)return;
-  var me=Guest?b:a;
-  var foe=Guest?a:b;
+  var me=Mine;
+  var foe=free?Nearest(me):Guest?a:b;
+  if(!foe)return;
   float eta=me.Incoming(foe,Guest);
   if(eta<0||eta>rules.parryWarning)return;
   var p=cam.WorldToScreenPoint(foe.model.position+Vector3.up*.48f);

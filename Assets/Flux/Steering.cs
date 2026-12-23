@@ -15,7 +15,7 @@ public partial class League {
   // Release removes the steering force without changing Rigidbody velocity.
   user.x=user.z=0;
   if(stage!=Stage.Fight||mouse==null)return;
-  var me=Guest?b:a;
+  var me=Mine;
   if(mouse.rightButton.wasPressedThisFrame&&!user.dash){
    var ray=cam.ScreenPointToRay(mouse.position.ReadValue());
    Vector3 target;

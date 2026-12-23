@@ -4,16 +4,11 @@ public static class Track {
  public const float Scale=1.2f,Radius=6.22f*Scale;
  const float Arc=11.5f*Scale;
  public static int Shape {get;internal set;}
- // Matches the authored wall profiles. OBJ import mirrors the horizontal axis.
+ // World radii match the inner surface of each authored wall.
  public static float Edge(Vector3 p){
-  if(Shape==0||p.sqrMagnitude<.000001f)return Radius;
-  float a=Mathf.Atan2(p.z,-p.x);
-  if(Shape==1){
-   float x=Mathf.Cos(a)/9.2f,z=Mathf.Sin(a)/7;
-   return 1/Mathf.Sqrt(Mathf.Sqrt(x*x*x*x+z*z*z*z));
-  }
-  if(Shape==2)return 8.1f+1.02f*Mathf.Cos(3*a);
-  return 7.55f/Mathf.Max(Mathf.Abs(Mathf.Sin(a)),Mathf.Max(Mathf.Abs(Mathf.Sin(a+Mathf.PI/3)),Mathf.Abs(Mathf.Sin(a-Mathf.PI/3))));
+  if(Shape!=1)return Shape==2?7.5f:Shape==3?8.1f:Radius;
+  float d=p.x*p.x+p.z*p.z;
+  return d<1e-8f?7:Mathf.Sqrt(d/(p.x*p.x/(9.2f*9.2f)+p.z*p.z/49));
  }
  public static float Rail(Vector3 p,float standard)=>Shape==0?standard:Edge(p)-1.19f;
  public static float Entry(Vector3 p,float standard)=>Shape==0?standard:Edge(p)-1.87f;

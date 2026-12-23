@@ -3,12 +3,14 @@ namespace Flux {
 public partial class League {
  // Sample only rendered poses. Playback never reruns physics, inputs, scoring or network events.
  struct PoseSample {
-  public Vector3 p;
+  public Vector3 p,velocity;
   public Quaternion q;
   public float spin;
   public int locks;
+  public bool boost,strike;
   public PoseSample(Rotor r){
-   p=r.model.position;q=r.model.rotation;spin=r.spin;locks=r.Locks;
+   velocity=r.body.isKinematic?r.finishVelocity:r.V;
+   p=r.model.position;q=r.model.rotation;spin=r.spin;locks=r.Locks;boost=r.Boosted;strike=r.Striking;
   }
   public static PoseSample Blend(PoseSample x,PoseSample y,float t){
    x.p=Vector3.Lerp(x.p,y.p,t);x.q=Quaternion.Slerp(x.q,y.q,t);
@@ -24,7 +26,90 @@ public partial class League {
  bool showReplay,secondBlast;
  Sample current;
  Sample Back(int n)=>tape[(head-1-n+Capacity)%Capacity];
+ // Presentation events use the same unscaled clock as the pose tape.
+ struct ReplayCue {
+  public float time,power;
+  public Vector3 point;
+  public Sfx sound;
+  public Color color;
+  public bool left;
+ }
+ readonly ReplayCue[] highlights=new ReplayCue[96];
+ int fxHead,fxCount;
+ bool reviewing;
+ float playedUntil;
+ Cue replayBlue,replayGold;
+ void Remember(Vector3 p,Sfx sound,Color tint,float power,bool blue=false){
+  if(stage!=Stage.Fight&&!(showReplay&&Time.unscaledTime-reelStart<.1f))return;
+  highlights[fxHead]=new ReplayCue{time=stage==Stage.Fight?Time.unscaledTime:Back(0).time,
+   point=p,sound=sound,color=tint,power=power,left=blue};
+  fxHead=(fxHead+1)%highlights.Length;
+  fxCount=Mathf.Min(fxCount+1,highlights.Length);
+ }
+ void ClearReelFx(){
+  reviewing=false;
+  replayBlue=replayGold=default;
+  if(sparks){var main=sparks.main;main.simulationSpeed=1;sparks.Clear();}
+  void StopTrail(Rotor r){
+   if(!r)return;
+   r.trail.Clear();r.trail.time=0;r.trail.emitting=true;
+  }
+  StopTrail(a);StopTrail(b);
+ }
+ void ReelTrail(Rotor r,PoseSample pose,float after){
+  if(!r)return;
+  var trail=r.trail;
+  if(after>=0)return;
+  bool fast=pose.boost||pose.strike;
+  trail.time=fast?.32f:.12f;
+  trail.startWidth=fast?.27f:.095f;
+  var center=pose.p+Vector3.up*.55f;
+  trail.AddPosition(center);
+  if(fast){
+   var color=pose.strike?strikeColor:r==a?cyan:gold;
+   Ring(center,color,Mathf.Repeat(after,.22f),.22f,.93f);
+  }
+ }
+ void PlayHighlights(float after){
+  float clock=Back(0).time+after;
+  if(!reviewing){
+   reviewing=true;playedUntil=Back(0).time-clipLength-.001f;
+   sparks.Clear();var main=sparks.main;main.simulationSpeed=.72f;
+   a.trail.emitting=false;a.trail.Clear();
+   if(b){b.trail.emitting=false;b.trail.Clear();}
+  }
+  ReelTrail(a,current.blue,after);ReelTrail(b,current.orange,after);
+  for(int i=fxCount;i>0;i--){
+   var e=highlights[(fxHead-i+highlights.Length)%highlights.Length];
+   float t=clock-e.time;
+   if(t<0||t>.64f||e.time<Back(0).time-clipLength)continue;
+   bool perfect=e.sound==Sfx.Perfect;
+   bool crack=e.sound==Sfx.Crack;
+   if(e.time>playedUntil){
+    Flash(e.point,e.color,Mathf.RoundToInt(12+e.power*41),4+e.power*10);
+    Play(e.sound,.22f+.42f*e.power);
+    if(perfect)Flash(e.point,Color.white,36,18);
+    if(crack){
+     var cue=new Cue{cracked=true,crackedAt=Time.unscaledTime,below=e.left};
+     if(e.left)replayBlue=cue;else replayGold=cue;
+    }
+   }
+   Ring(e.point,e.color,t,.17f+.19f*e.power,.62f+1.64f*e.power);
+   if(e.power>.72f)Ring(e.point,Color.white,t-.042f,.24f,1.74f);
+   if(perfect)Ring(e.point,cyan,t-.08f,.47f,3.1f);
+  }
+  playedUntil=clock;
+  if(after>=0&&!secondBlast){
+   secondBlast=true;BreakFlash();
+   if(!HasBurst){
+    if(a.spin<=Rotor.StopSpin)Flash(current.blue.p+Vector3.up*.15f,cyan,16,3);
+    if(b&&b.spin<=Rotor.StopSpin)Flash(current.orange.p+Vector3.up*.15f,gold,16,3);
+    Play(Sfx.Light0,.28f);
+   }
+  }
+ }
  void ResetReplay(){
+  ClearReelFx();fxHead=fxCount=0;
   replayCount=head=0;showReplay=secondBlast=false;
  }
  void RecordReplay(bool final){
@@ -33,7 +118,12 @@ public partial class League {
   tape[head]=new Sample{time=now,field=fieldTime,blue=new PoseSample(a),orange=b?new PoseSample(b):default};
   head=(head+1)%Capacity;replayCount=Mathf.Min(Capacity,replayCount+1);
  }
+ float exitTime;
+ Vector3 exitCamera;
+ Quaternion exitRotation;
  void BeginReplay(){
+  exitTime=0;exitRotation=cam.transform.rotation;exitCamera=cam.transform.position;
+  if(Guest){a.finishVelocity=a.remoteVelocity;if(b)b.finishVelocity=b.remoteVelocity;}
   a.Pose();a.trail.Clear();a.trail.time=0;
   if(b){b.Pose();b.trail.Clear();b.trail.time=0;}
   RecordReplay(true);current=Back(0);
@@ -49,8 +139,12 @@ public partial class League {
   Play(Sfx.Burst,.78f);
  }
  void SkipReplay(){
+  if(!showReplay)return;
+  float elapsed=Time.unscaledTime-reelStart;
+  exitTime=elapsed<Lead?elapsed:Mathf.Max(0,(elapsed-Lead)*.72f-clipLength);
+  exitCamera=cam.transform.position;exitRotation=cam.transform.rotation;
   showReplay=false;scoreFlash=Time.unscaledTime;
-  sparks.Clear();
+  ClearReelFx();
  }
  bool HasBurst=>a.burst||(b&&b.burst);
  float Lead=>HasBurst?1.05f:.56f;
@@ -69,16 +163,14 @@ public partial class League {
   float age=Time.unscaledTime-reelStart;
   if(showReplay&&age>=ReelDuration)SkipReplay();
   bool replay=showReplay&&age>=Lead;
-  float after=replay?(age-Lead)*.72f-clipLength:showReplay?age:2;
-  if(replay&&!secondBlast){
-   if(after<0)sparks.Clear();
-   else{secondBlast=true;BreakFlash();}
-  }
+  float after=replay?(age-Lead)*.72f-clipLength:showReplay?age:exitTime+Time.unscaledTime-scoreFlash;
+
   current=after<0?Review(Back(0).time+after):Back(0);
   FieldView(arena,current.field);
   PlaceEnding(a,current.blue,after);
   if(b)PlaceEnding(b,current.orange,after);
-  var one=current.blue.p;var two=b?current.orange.p:one;
+  if(replay)PlayHighlights(after);
+  var one=a.model.position;var two=b?b.model.position:one;
   Shader.SetGlobalVector("_FluxContact",after>=0&&a.burst?Vector4.zero:new Vector4(one.x,one.z,0,1));
   Shader.SetGlobalVector("_FluxRival",!b||after>=0&&b.burst?Vector4.zero:new Vector4(two.x,two.z,0,1));
   Vector3 focus=Vector3.up*.8f;
@@ -90,17 +182,33 @@ public partial class League {
    float distance=Mathf.Lerp(Mathf.Max(12,9+Vector3.Distance(one,two)*1.42f),11,close);
    offset=new Vector3(.49f,.74f,-.57f).normalized*distance;
   }
-  cam.transform.position=focus+offset;cam.transform.LookAt(focus);
+  float blend=showReplay?1:Mathf.SmoothStep(0,1,(Time.unscaledTime-scoreFlash)/.64f);
+  cam.transform.position=Vector3.Lerp(exitCamera,focus+offset,blend);
+  cam.transform.rotation=Quaternion.Slerp(exitRotation,Quaternion.LookRotation(-offset),blend);
+ }
+ // Integrate a decaying velocity from the immutable finish pose, independent of frame rate.
+ static void Coast(Rotor r,PoseSample pose,float time){
+  bool stopped=pose.spin<=Rotor.StopSpin;
+  float life=stopped?.68f:Mathf.Lerp(2.8f,6,Mathf.Clamp01(pose.spin/135));
+  float u=Mathf.Clamp01(time/life);
+  float turn=(stopped?Rotor.StopSpin:pose.spin)*life*(1-Mathf.Pow(1-u,3))/3;
+  float drag=stopped?6:3.4f;
+  var v=Vector3.ClampMagnitude(Vector3.ProjectOnPlane(pose.velocity,Vector3.up),10);
+  var p=pose.p+v*((1-Mathf.Exp(-drag*time))/drag);
+  p.y=0;
+  float limit=Track.Edge(p)-r.blade.radius;
+  if(p.magnitude>limit)p=p.normalized*(limit-(p.magnitude-limit)*.28f);
+  float fall=Mathf.SmoothStep(0,1,(u-.18f)/.82f);
+  float wobble=9*Mathf.Sin(12*u)*Mathf.Sin(Mathf.PI*u);
+  var lean=Quaternion.AngleAxis((pose.p.x<0?1:-1)*(64*fall+wobble),Vector3.forward);
+  p.y=Track.Height(p)+.55f*fall;
+  r.model.SetPositionAndRotation(p,lean*pose.q*Quaternion.AngleAxis(turn*Mathf.Rad2Deg,Vector3.up));
  }
  void PlaceEnding(Rotor r,PoseSample pose,float after){
   var root=r.model;
   root.SetPositionAndRotation(pose.p,pose.q);
   if(!r.burst){
-   if(after>0&&r.spin<=Rotor.StopSpin){
-    float fall=Mathf.SmoothStep(0,1,after/.44f);
-    root.rotation=Quaternion.AngleAxis(65*fall,Vector3.forward)*pose.q;
-    root.position+=Vector3.up*(.57f*fall);
-   }
+   if(after>0)Coast(r,pose,after);
    return;
   }
   if(after>=0&&after<.61f){

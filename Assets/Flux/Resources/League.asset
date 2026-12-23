@@ -14,72 +14,84 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Flux.FluxRules
   blades:
   - name: Raptor
+    type: 1
     attack: 1.35
     radius: 0.74
     mass: 1
     wings: 3
     tint: {r: 1, g: 0.13, b: 0.035, a: 1}
   - name: Bastion
+    type: 2
     attack: 0.88
     radius: 0.72
     mass: 1.32
     wings: 8
     tint: {r: 0.03, g: 0.57, b: 1, a: 1}
   - name: Halo
+    type: 3
     attack: 0.82
     radius: 0.67
     mass: 0.98
     wings: 12
     tint: {r: 0.12, g: 1, b: 0.61, a: 1}
   - name: Vector
+    type: 0
     attack: 1.1
     radius: 0.7
     mass: 1.13
     wings: 5
     tint: {r: 0.72, g: 0.22, b: 1, a: 1}
   - name: Fang
+    type: 1
     attack: 1.39
     radius: 0.728
     mass: 0.96
     wings: 4
     tint: {r: 1, g: 0.31, b: 0.06, a: 1}
   - name: Aegis
+    type: 2
     attack: 0.86
     radius: 0.744
     mass: 1.39
     wings: 6
     tint: {r: 0.12, g: 0.85, b: 0.94, a: 1}
   - name: Orbit
+    type: 3
     attack: 0.77
     radius: 0.686
     mass: 1.03
     wings: 9
     tint: {r: 0.81, g: 0.97, b: 0.15, a: 1}
   - name: Prism
+    type: 0
     attack: 1.14
     radius: 0.712
     mass: 1.14
     wings: 3
     tint: {r: 0.99, g: 0.31, b: 0.61, a: 1}
   - name: Bolt
+    type: 1
     attack: 1.42
     radius: 0.748
     mass: 0.945
     wings: 5
     tint: {r: 1, g: 0.76, b: 0.02, a: 1}
   - name: Titan
+    type: 2
     attack: 0.83
     radius: 0.755
     mass: 1.42
     wings: 8
     tint: {r: 0.25, g: 0.37, b: 0.74, a: 1}
   - name: Quill
+    type: 3
     attack: 0.91
     radius: 0.705
     mass: 1.01
     wings: 7
     tint: {r: 0.04, g: 0.99, b: 0.65, a: 1}
   - name: Nova
+    type: 0
     attack: 1.21
     radius: 0.742
     mass: 1.105
@@ -87,74 +99,90 @@ MonoBehaviour:
     tint: {r: 0.84, g: 0.26, b: 1, a: 1}
   locks:
   - name: Lift
+    type: 1
     height: 0.36
     center: 0.12
     resistance: 15
   - name: Vault
+    type: 2
     height: 0.22
     center: -0.1
     resistance: 22
   - name: Axis
+    type: 0
     height: 0.29
     center: 0
     resistance: 18
   - name: Flux
+    type: 3
     height: 0.255
     center: -0.06
     resistance: 17
   - name: Crown
+    type: 1
     height: 0.388
     center: 0.145
     resistance: 16
   - name: Core
+    type: 3
     height: 0.215
     center: -0.135
     resistance: 19
   - name: Helix
+    type: 0
     height: 0.318
     center: 0.042
     resistance: 21
   - name: Atlas
+    type: 2
     height: 0.272
     center: -0.035
     resistance: 23
   tips:
   - name: Drift
+    driver: 0
     speed: 12
     grip: 0.21
     loss: 4.4
     curve: 0.75
   - name: Anchor
+    driver: 2
     speed: 8
     grip: 0.55
     loss: 3.2
     curve: 0
   - name: Needle
+    driver: 3
     speed: 9
     grip: 0.13
     loss: 2.65
     curve: -0.32
   - name: Sprint
+    driver: 1
     speed: 13.6
     grip: 0.27
     loss: 5
     curve: 0.48
   - name: Glide
+    driver: 3
     speed: 9.6
     grip: 0.105
     loss: 2.9
     curve: -0.63
   - name: Brake
+    driver: 2
     speed: 8.7
     grip: 0.66
     loss: 3.05
     curve: 0.11
   - name: Gyro
+    driver: 0
     speed: 10.5
     grip: 0.175
     loss: 3.47
     curve: -0.85
   - name: Surge
+    driver: 1
     speed: 12.7
     grip: 0.24
     loss: 4.6

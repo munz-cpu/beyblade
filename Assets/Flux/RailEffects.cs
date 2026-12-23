@@ -2,13 +2,15 @@ using UnityEngine;
 namespace Flux {
 public partial class League {
  [SerializeField] Mesh shockwave;
- MaterialPropertyBlock pulseTint;
+ MaterialPropertyBlock pulseBlock;
+ MaterialPropertyBlock pulseTint=>pulseBlock??=new MaterialPropertyBlock();
  Vector3 hitFocus;
  bool railHit,wasBlue,wasGold;
  float impactAt=-10,blueStart=-10,goldStart=-10;
  Vector3 blueOrigin,goldOrigin;
  float SinceHit=>Time.unscaledTime-impactAt;
  void ResetShotFx(){
+  lastClack=lastRush=-1;
   perfectAt=-10;parryHit=ParryGrade.None;
   impactAt=blueStart=goldStart=-10;
   wasBlue=wasGold=railHit=false;
@@ -37,6 +39,7 @@ public partial class League {
   var point=rotor.model.position+Vector3.up*.48f;
   if(rotor.Boosted&&stage==Stage.Fight){
    if(!was){
+    Remember(point,Sfx.Rail,tint,.73f);
     stamp=Time.unscaledTime;start=point;Flash(point,tint,32,9);
     Play(Sfx.Rail,.58f);
    }
@@ -53,12 +56,23 @@ public partial class League {
   Ring(start,tint,Time.unscaledTime-stamp,.26f,1.8f);
  }
  void BattleCamera(){
-  // Constant framing outside a confirmed rail hit. The pulse uses real time.
+  // Blend coincident rail and lock impacts into a single camera move.
   PerfectWaves();
   float t=SinceHit;
   float pulse=Mathf.SmoothStep(0,1,t/.13f)*(1-Mathf.SmoothStep(0,1,(t-.27f)/.46f));
+  float Weight(Cue cue){
+   if(!cue.cracked||stage!=Stage.Fight)return 0;
+   float age=Time.unscaledTime-cue.crackedAt;
+   return Mathf.SmoothStep(0,1,age/.21f)*(1-Mathf.SmoothStep(0,1,(age-.51f)/.59f));
+  }
+  float wa=free?0:Weight(first),wb=!free&&b?Weight(second):0;
+  float broken=Mathf.Max(wa,wb);
   Vector3 focus=Vector3.Lerp(Vector3.up*.8f,hitFocus,.89f*pulse);
-  float zoom=22*Track.Scale*(1-.43f*pulse);
+  if(broken>0){
+   Vector3 target=(a.model.position*wa+(b?b.model.position*wb:Vector3.zero))/(wa+wb);
+   focus=Vector3.Lerp(focus,target+Vector3.up*.52f,broken*.74f);
+  }
+  float zoom=22*Track.Scale*(1-Mathf.Max(.43f*pulse,.31f*broken));
   var dest=focus+new Vector3(0,.86f,-.55f)*zoom;
   cam.transform.position=dest+Random.insideUnitSphere*shake*motion;
   cam.transform.LookAt(focus);

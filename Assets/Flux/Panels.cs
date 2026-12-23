@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace Flux {
 public partial class League {
- readonly Color cyan=new(.25f,.96f,.91f),gold=new(1,.61f,.28f),panel=new Color32(17,17,16,242);
+ readonly Color cyan=new(.25f,.96f,.91f),gold=new(1,.61f,.28f),panel=new Color32(12,19,33,236);
  GUIStyle label;
  Font font;
  void Box(float x,float y,float w,float h,Color c){
@@ -14,26 +14,38 @@ public partial class League {
  }
  bool Button(float x,float y,float w,string title,bool hot=false,float h=46){
   var rect=new Rect(x,y,w,h);
-  bool hover=rect.Contains(Event.current.mousePosition);
-  if(hot||hover)Box(x,y,w,h,hot?(hover?paper:lemon):hoverFill);
-  Text(x,y+(h-34)/2,w,title,19,hot?coal:hover?paper:muted,true);
+  float t=Highlight(rect);
+  Soft(x,y-t*1.5f,w,h,Mathf.Min(14,h*.31f),hot?Color.Lerp(lemon,paper,t):Color.Lerp(surface,hoverFill,t));
+  Text(x,y+(h-33)/2-t*1.5f,w,title,18,hot?coal:Color.Lerp(paper,lemon,t),true);
   return Tap(rect);
  }
  float Slider(string title,float y,float value,float min,float max,string units=""){
   Text(65,y,335,title+"     "+Mathf.RoundToInt(value)+units);
   var area=new Rect(65,y+36,350,28);
-  value=GUI.HorizontalSlider(area,value,min,max,GUIStyle.none,GUI.skin.horizontalSliderThumb);
+  value=GUI.HorizontalSlider(area,value,min,max,GUIStyle.none,GUIStyle.none);
   float fraction=Mathf.InverseLerp(min,max,value);
-  Box(65,y+38,350,20,coal);
+  Soft(65,y+38,350,20,10,coal);
   Box(65,y+47,350,5,rule);
   Box(65,y+47,350*fraction,5,lemon);
-  Box(65+340*fraction,y+39,10,21,paper);
+  Soft(65+334*fraction,y+40,16,16,8,paper);
   return value;
  }
  string Field(float y,string s){
-  var style=new GUIStyle(GUI.skin.textField){fontSize=18,alignment=TextAnchor.MiddleLeft};
-  return GUI.TextField(new Rect(65,y,350,40),s,64,style);
+  GUI.SetNextControlName("JoinCode");
+  bool focused=GUI.GetNameOfFocusedControl()=="JoinCode";
+  Soft(65,y,350,48,13,focused?lemon:rule);
+  Soft(67,y+2,346,44,11,coal);
+  var style=new GUIStyle(GUIStyle.none){font=font,fontSize=21,alignment=TextAnchor.MiddleLeft};
+  style.normal.textColor=style.focused.textColor=paper;
+  if(!focused&&string.IsNullOrEmpty(s))Text(81,y+7,309,"방 코드 입력",17,muted);
+  return GUI.TextField(new Rect(80,y,320,48),s,64,style);
  }
+ void ControlRow(float y,string control,string action){
+  Soft(65,y,136,34,9,surface);
+  Text(65,y+1,136,control,16,paper,true);
+  Text(221,y+1,218,action,17,muted);
+ }
+
  void OnGUI(){
   if(!rules)return;
   if(label==null){
@@ -47,7 +59,7 @@ public partial class League {
   if(stage<=Stage.Room){
    CareerBar();
    if(stage!=Stage.Menu){
-    Text(63,51,389,stage==Stage.Garage?"기어 · 도색 · 스킬":stage==Stage.Options?"설정":"온라인 대전",36);
+    Text(63,51,389,stage==Stage.Garage?"기어와 도색":stage==Stage.Options?"설정":"온라인 대전",36);
    }
    if(stage==Stage.Menu)MainNavigation();
    else if(stage==Stage.Garage)Garage();
@@ -55,11 +67,11 @@ public partial class League {
     volume=Slider("효과음",173,volume*100,0,100,"%")/100;
     motion=Slider("카메라 흔들림",261,motion*100,0,100,"%")/100;
     Text(65,335,370,"조작",21);
-    Text(65,366,395,"아래로 드래그    발사 · 키보드도 가능",17,muted);
-    Text(65,403,380,"좌클릭 유지     이동 · 외곽 레일 주행",17,muted);
-    Text(65,445,380,"우클릭             돌진 · 맞돌진 패링",17,muted);
-    Text(65,487,380,"스페이스          필살기",17,muted);
-    Text(65,529,380,"Esc                  메뉴로 돌아가기",17,muted);
+    ControlRow(378,"아래로 드래그","발사  ·  키보드 지원");
+    ControlRow(420,"좌클릭 유지","이동과 레일 주행");
+    ControlRow(462,"우클릭","돌진과 패링");
+    ControlRow(504,"스페이스","벽 반동 후 돌진");
+    ControlRow(546,"Esc","메뉴로 돌아가기");
    }else Room();
    if(stage!=Stage.Menu&&stage<=Stage.Room&&Button(65,619,350,"메뉴로 돌아가기")){
     PlayerPrefs.SetFloat("flux.sound",volume);PlayerPrefs.SetFloat("flux.shake",motion);Home();
@@ -70,64 +82,131 @@ public partial class League {
  void Room(){
   if(link==null){
    Text(65,158,370,"친구 초대",22,paper);
-   Text(65,205,370,"방을 만든 뒤 친구에게 코드를 보내세요.",16);
+   Text(65,205,370,"방 코드를 공유해 최대 6명이 함께 플레이하세요.",16);
    if(Button(65,260,350,"방 만들기",true))Connect(true);
-   Text(65,355,350,"참가 코드",17);roomCode=Field(402,roomCode);
-   if(Button(65,456,350,"코드로 참가",roomCode.Trim().Length>0))Connect(false);
-   Text(65,536,350,"친구가 보낸 방 코드를 입력하세요.",16,muted);
+   Text(65,351,350,"코드로 참가",22);roomCode=Field(400,roomCode);
+   if(Button(65,462,350,"참가하기",roomCode.Trim().Length>0)&&roomCode.Trim().Length>0)Connect(false);
+   Text(65,536,350,"2명은 맞대결, 3명부터는 개인전으로 진행됩니다.",16,muted);
   }else{
-   Text(65,523,350,"경기장    "+courts[arena],19,colors[arena]);
-   Text(65,174,350,link.host?"내 방 코드":"참가한 방",19,muted);
-   if(link.code==null){Text(65,222,350,link.host?"방 생성 중…":"참가 중…",19);return;}
-   Text(65,222,350,link.code,31,lemon);
-   if(Button(65,277,350,"코드 복사"))GUIUtility.systemCopyBuffer=link.code;
-   Text(65,363,350,!link.Live?"연결 대기 중":rules.blades[remote.kit.b].name+(remote.ready?"   /   준비 완료":"   /   준비 중"));
-   if(link.Live)Text(65,403,350,rules.locks[remote.kit.r].name+"   /   "+rules.tips[remote.kit.t].name+"   /   "+arts[remote.kit.skill],16,cyan);
-   if(link.Live&&Button(65,454,350,user.ready?"준비 취소":"준비",true))user.ready=!user.ready;
+   RosterPanel();
   }
  }
- void Meter(Rotor r,float x,int score,Color c,bool mine){
-  var pose=r==a?current.blue:current.orange;
-  float spin=showReplay?pose.spin:r.spin;
-  int locks=showReplay?pose.locks:r.Locks;
-  bool ended=stage>=Stage.Result&&!practice;
-  bool lost=ended&&roundWinner==(r==a?-1:1);
-  string state=roundWinner==2?"무승부":lost?(result.Contains("실격")?"실격":r.burst?"버스트 패배":"회전 정지 패배"):"승리";
-  Box(x,24,353,112,panel);
-  Text(x+16,31,260,(mine?"나":"상대")+"    "+r.blade.name,21,paper);
-  Text(x+283,27,61,score.ToString(),30,c,true);
-  Box(x+17,76,318,7,rule);
-  float width=318*Mathf.Clamp01((spin-Rotor.StopSpin)/(165-Rotor.StopSpin));
-  if(width>0)Box(x+17,76,width,7,c);
-  Text(x+15,91,236,$"{spin*9.55f:0} RPM    "+(ended?state:$"안정 {r.Stability:P0}"),16,lost?coral:muted);
-  Text(x+224,91,62,"내구도",14,muted);
-  for(int i=0;i<2;i++)Box(x+280+i*30,102,25,10,i<locks?c:rule);
+ void MatchScore(){
+  if(stage==Stage.Aim)return;
+  if(practice){Text(565,18,150,"연습",17,paper,true);return;}
+  Soft(513,14,254,47,23,panel);
+  Text(521,15,52,left.ToString(),24,lemon,true);
+  Text(571,21,138,(spectating?"관전  ·  ":"")+"라운드 "+round,16,paper,true);
+  Text(707,15,52,right.ToString(),24,coral,true);
  }
- void PlayerTag(float scale){
+ void DamageTag(Rotor r,Cue cue){
+  if(!cue.cracked||(reviewing?(r==a?current.blue:current.orange).locks:r.Locks)!=1)return;
+  float t=Time.unscaledTime-cue.crackedAt;
+  if(t<0||t>=1.12f)return;
+  float enter=Mathf.SmoothStep(0,1,t/.14f);
+  float leave=Mathf.SmoothStep(0,1,(t-.78f)/.34f);
+  float drain=Mathf.SmoothStep(0,1,(t-.24f)/.35f);
+  float alpha=enter*(1-leave);
+  Vector2 p=UiPoint(cam.WorldToScreenPoint(r.model.position+Vector3.up*.54f));
+  float y=p.y+(cue.below?1:-1)*(60+enter*12+leave*9);
+  float x=Mathf.Clamp(p.x,88,1192);
+  y=Mathf.Clamp(y,93,626);
+  var tint=free?tags[r.seat]:r==a?lemon:coral;
+  tint.a=alpha;
+  Color back=new Color(.035f,.04f,.05f,alpha*.92f);
+  Color lit=Color.Lerp(Color.white,tint,Mathf.Clamp01(t*4));
+  Box(x-69,y-10,138,20,back);
+  Box(x-65,y-6,62,12,tint);
+  Box(x+3,y-6,62,12,new Color(.26f,.26f,.27f,alpha));
+  float width=62*(1-drain);
+  lit.a=alpha;
+  if(width>0)Box(x+3,y-6,width,12,lit);
+  if(drain>0&&drain<1){
+   float flash=Mathf.Sin(drain*Mathf.PI);
+   Color spark=new Color(1,1,1,flash);
+   Box(x+2+width,y-9,3,18,spark);
+   for(int j=0;j<5;j++){
+    float dx=x+5+width+drain*(12+5*j);
+    float dy=y+drain*(j-2)*16;
+    Line(dx,dy,dx+5*flash,dy-2,2,spark);
+   }
+  }
+ }
+ void PlayerTag(){
   var mine=Guest?b:a;
-  var p=cam.WorldToScreenPoint(mine.model.position+Vector3.up*.84f);
-  if(p.z<=0)return;
-  float x=(p.x-Screen.width*.5f)/scale+640;
-  float y=(Screen.height*.5f-p.y)/scale+360;
-  Color color=mine.Boosted?Color.white:Guest?coral:lemon;
-  float offset=Mathf.Clamp(700/p.z,26,63);
-  float top=y-offset-36;
-  bool below=top<152&&(x<465||x>815);
-  if(below)top=y+offset+10;
-  Box(x-33,top-2,66,29,panel);
-  Box(x-31,top,62,25,color);
-  Text(x-32,top-4,64,"나",17,coal,true);
-  for(int i=0;i<6;i++)Box(x-9+i*1.5f,top+(below?-2-i*1.5f:25+i*1.5f),18-i*3,2,color);
+  var cue=Guest?second:first;
+  if(cue.cracked&&Time.unscaledTime-cue.crackedAt<1.12f)return;
+  var p=UiPoint(cam.WorldToScreenPoint(mine.model.position+Vector3.up*.7f));
+  float y=p.y-39;
+  for(int i=0;i<2;i++){
+   var color=i==0?coal:Guest?coral:lemon;
+   float width=i==0?7:4;
+   Line(p.x-9,y,p.x,y+7,width,color);
+   Line(p.x+9,y,p.x,y+7,width,color);
+  }
  }
- string FinishName()=>result.Replace("BURST FINISH","버스트").Replace("SPIN FINISH","회전 정지").Replace("BLUE",Guest?"상대":"나").Replace("GOLD",Guest?"나":"상대").Replace("DRAW","무승부");
+
+ bool IsDraw=>free?roundWinner==0:roundWinner==2;
+ bool IsWinner=>free?roundWinner==localSeat+1:roundWinner==(Guest?-1:1);
+ string Verdict=>practice?"PRACTICE":IsDraw?"DRAW":spectating?"AI "+(IsWinner?1:2)+" WINS":IsWinner?"VICTORY":"DEFEAT";
+ Color OutcomeColor=>practice||IsDraw?paper:spectating?(IsWinner?lemon:coral):IsWinner?lemon:coral;
+ void FloatingText(float x,float y,float w,string text,int size,Color color){
+  // Keep the stadium visible. Outline the letters themselves for bright decks.
+  float d=size>=60?3:1.6f;
+  for(int i=0;i<8;i++){
+   float a=i*Mathf.PI/4;
+   Text(x+Mathf.Cos(a)*d,y+Mathf.Sin(a)*d,w,text,size,coal,true);
+  }
+  Text(x,y,w,text,size,color,true);
+ }
+ void Results(){
+  float t=Mathf.Max(0,Time.unscaledTime-scoreFlash);
+  float enter=Mathf.SmoothStep(0,1,t/.31f);
+  var saved=GUI.matrix;
+  var title=Matrix4x4.TRS(new Vector3(640,270+(1-enter)*15),Quaternion.identity,Vector3.one*(.86f+.14f*enter));
+  title.m01=-.15f;
+  GUI.matrix=saved*title;
+  Text(-498,-55,1000,Verdict,116,coal,true);
+  FloatingText(-500,-64,1000,Verdict,116,OutcomeColor);
+  GUI.matrix=saved;
+  bool dq=result!=null&&result.Contains("실격");
+  int points=IsWinner&&!practice?(free?1:result!=null&&result.Contains("BURST")?2:1):0;
+  string kind=free?(IsDraw?"동시 탈락":$"P{roundWinner} 최후 생존"):dq?"발사 실격":IsDraw?"동시 종료":result!=null&&result.Contains("BURST")?"버스트":"회전 정지";
+  string phase=practice?"연습 종료":stage==Stage.Final?"최종 경기":"라운드 "+round;
+  FloatingText(256,151,768,phase+"     /     "+kind,22,paper);
+  if(!practice){
+   string tally=free?"누적 "+seats[localSeat].points+"점":spectating?$"AI 1    {left}    :    {right}    AI 2":$"누적   {(Guest?right:left)}    :    {(Guest?left:right)}";
+   if(!spectating)tally=$"+{points}점      +{gained} XP        "+tally;
+   FloatingText(180,364,920,tally,26,paper);
+   if(gained>0&&Rank>priorRank)FloatingText(170,414,940,$"LV {Rank}     {Unlocks(Rank)} 해제",19,lemon);
+  }
+  if(free){
+   int col=0;
+   for(int i=0;i<N;i++)if(seats[i].joined){
+    float x=640-Joined*58+col++*116;
+    FloatingText(x,451,116,$"P{i+1}  {seats[i].points}점"+(seats[i].ready?" ✓":""),17,tags[i]);
+   }
+  }
+  string action=practice?"다시 연습":stage==Stage.Final?"다시 대결":"다음 경기";
+  if(Button(477,514,326,user.ready?"준비 취소":action,true,60))user.ready=!user.ready;
+  if(spectating&&stage==Stage.Result)FloatingText(340,585,600,"잠시 후 자동으로 시작합니다",17,paper);
+  else if(link!=null&&user.ready)FloatingText(340,585,600,"다른 참가자를 기다리는 중",17,paper);
+ }
+
  void Battle(float scale){
+  if(free){FreeHud(scale);return;}
   if(stage==Stage.Fight)PerfectBurst(scale);
   if(stage<=Stage.Fight)ArenaNotice();
-  Meter(a,28,left,lemon,!Guest);if(b)Meter(b,899,right,coral,Guest);
-  if(stage==Stage.Fight||stage==Stage.Count||stage==Stage.Aim)PlayerTag(scale);
-  if(stage!=Stage.Aim||draggingShot)Text(470,30,340,practice?"연습":"라운드 "+round,20,paper,true);
+  if(stage<=Stage.Fight)MatchScore();
+  if(!spectating&&(stage==Stage.Fight||stage==Stage.Count||stage==Stage.Aim))PlayerTag();
   if(stage==Stage.Count||stage==Stage.Aim)DrawShot();
   else if(stage==Stage.Fight){
+   DamageTag(a,first);if(b)DamageTag(b,second);
+   if(spectating){
+    
+    if(Button(1107,665,137,"Esc   메뉴",false,38))Home();
+    return;
+   }
    DrawDestination(scale);DrawParry(scale);ArtHud(Guest?b:a);
    var mine=Guest?b:a;
    if(mine.Boosted||mine.riding){
@@ -138,34 +217,22 @@ public partial class League {
     Box(437,92,406,43,panel);Text(437,96,406,Readout(),18,lemon,true);
    }
    var cd=(Guest?b:a).cd;
-   Box(1015,606,236,46,panel);
+   Soft(1015,606,236,46,15,panel);
    Text(1029,611,210,cd>0?"돌진    "+cd.ToString("0.0")+"초":"우클릭    돌진 · 패링",17,cd>0?muted:paper,true);
   }else{
-   bool win=roundWinner==(Guest?-1:1);
-   string verdict=practice?"연습 종료":roundWinner==2?"무승부":win?"내 승리 · 상대 패배":"내 패배 · 상대 승리";
-   Color verdictColor=practice||win?lemon:roundWinner==2?paper:coral;
    if(showReplay){
+    if(reviewing){DamageTag(a,replayBlue);if(b)DamageTag(b,replayGold);}
     float elapsed=Time.unscaledTime-reelStart;
-    Box(458,86,364,48,panel);
-    Text(458,91,364,elapsed<Lead?"FINISH":"리플레이     0.72×",21,Color.white,true);
-    Box(458,134,364*Mathf.Clamp01(elapsed/ReelDuration),4,verdictColor);
-    Box(354,600,572,92,panel);
-    Text(354,605,572,verdict,26,verdictColor,true);
-    Text(354,648,572,FinishName(),19,paper,true);
-    Box(1000,647,248,43,panel);
+    if(elapsed<Lead)FloatingText(160,530,960,Verdict,68,OutcomeColor);
+    else{
+     FloatingText(455,35,370,"REPLAY    0.72×",22,paper);
+     Soft(529,79,222*Mathf.Clamp01((elapsed-Lead)/(ReelDuration-Lead)),3,2,OutcomeColor);
+    }
     if(Button(1000,647,248,"스페이스   건너뛰기",false,43))SkipReplay();
     return;
    }
-   Box(-1280,-720,3840,2160,new Color(0,0,0,.59f));
-   Box(366,169,548,357,panel);
-   Text(394,199,490,practice?"연습":stage==Stage.Final?"최종 결과":"라운드 "+round,18,muted,true);
-   Text(381,246,518,verdict,36,verdictColor,true);
-   string reason=FinishName();
-   Text(391,312,498,reason,21,paper,true);
-   RewardLine();
-   if(Button(430,437,420,user.ready?"상대 대기 중":stage==Stage.Final?"재경기":"다음 라운드",true,56))user.ready=true;
+   Results();
   }
-  Box(1107,665,137,38,panel);
   if(Button(1107,665,137,"Esc   메뉴",false,38))Home();
  }
 }

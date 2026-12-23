@@ -64,10 +64,11 @@ public partial class League {
   dragPreview.Reset();
   dragPreview.SetDrag(PullVector,Mathf.Clamp((float)(Now-dragStart),0,Ripcord.Window));
   if(dragPreview.Complete&&!tutorial){
-   var top=Guest?b:a;
+   var top=Mine;
    float rad=dragPreview.Angle*Mathf.Deg2Rad;
    var start=UiPoint(cam.WorldToScreenPoint(top.transform.position+Vector3.up*.55f));
-   var dir=new Vector2(Mathf.Sin(rad),(Guest?1:-1)*Mathf.Cos(rad));
+   if(free)rad+=bearings[localSeat]*Mathf.Deg2Rad;
+   var dir=new Vector2(Mathf.Sin(rad),(Guest&&!free?1:-1)*Mathf.Cos(rad));
    DrawPull(start,start+dir*(46+142*dragPreview.Power));
   }
   float x=tutorial?730:440,y=tutorial?320:575;
@@ -100,6 +101,7 @@ public partial class League {
     DrawPull(new Vector2(640,353),new Vector2(640,380+26*Mathf.Repeat((float)(Now-opened)*2,1)));
    }
   }
+  if(spectating){Text(385,586,510,"AI 대 AI    ·    자동 발사    ·    스킬 없음",19,paper,true);return;}
   if(draggingShot){DrawMouseShot();return;}
   if(!count){
    Box(522,16,236,51,panel);

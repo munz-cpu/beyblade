@@ -1,30 +1,44 @@
 using UnityEngine;
 namespace Flux {
 public partial class League {
- static readonly string[] arts={"홍련 관통","빙결 반사"};
 
- static readonly Color[] inks={new(1,.28f,.12f),new(.22f,.78f,1)};
- struct Cue { public float previous,lastCd;public int blocks; }
+
+ static readonly Color strikeColor=new(1,.28f,.12f);
+ struct Cue { public float previous,lastCd;public int blocks;public bool cracked,below;public float crackedAt; }
  Cue first,second;
  float bannerAt;
- int bannerStyle;
+
  bool rivalBanner,parried;
  ParryGrade bannerGrade;
  void SignatureFX(Rotor r,ref Cue cue){
   var p=r.model.position+Vector3.up*.55f;
-  var color=inks[r.style];
+  var color=strikeColor;
+  if(!cue.cracked&&r.Locks==1){
+   cue.cracked=true;cue.crackedAt=Time.unscaledTime;
+   var other=free?Nearest(r):r==a?b:a;
+   float gap=other?Vector3.Dot(other.model.position-r.model.position,cam.transform.up):0;
+   cue.below=Mathf.Abs(gap)<.05f?r==a:gap>0;
+   if(!Guest)slow=Mathf.Max(slow,.47f);
+   Flash(p,r==a?lemon:coral,16,6);Flash(p,Color.white,8,4);
+   Remember(p,Sfx.Crack,r==a?lemon:coral,.88f,r==a);
+   Play(Sfx.Crack,.81f);
+  }
+  if(cue.cracked&&r.Locks==1){
+   float t=Time.unscaledTime-cue.crackedAt;
+   Ring(p,Color.white,t,.25f,1.16f);
+  }
   bool counter=r.counters!=cue.blocks;
-  if(r.cd>cue.lastCd+.2f&&!r.Boosted)Play(Sfx.Dash,.41f);
+  if(r.cd>cue.lastCd+.2f&&!r.Boosted){Remember(p,Sfx.Dash,r==a?cyan:gold,.23f);Play(Sfx.Dash,.41f);}
   cue.lastCd=r.cd;
   if(r.art>cue.previous||counter){
-   bannerAt=Time.unscaledTime;bannerStyle=r.style;rivalBanner=(r==a)==Guest;parried=counter;bannerGrade=r.lastParry;
-   if(!counter){Flash(p,color,54,12);Play(Sfx.Special,.64f);}
+   bannerAt=Time.unscaledTime;rivalBanner=free?r!=Mine:(r==a)==Guest;parried=counter;bannerGrade=r.lastParry;
+   if(!counter){Remember(p,Sfx.Special,color,.52f);Flash(p,color,54,12);Play(Sfx.Special,.64f);}
    else if(bannerGrade==ParryGrade.None){Flash(p,Color.white,54,12);Play(Sfx.Deflect,.57f);}
   }
 
-  float age=1.2f-r.art;
-  if(r.Striking&&cue.previous>.74f){
-   Flash(p,color,44,18);Play(Sfx.Rail,.56f);
+  float age=Rotor.StrikeDuration+1-r.art;
+  if(r.Striking&&(cue.previous>Rotor.StrikeDuration||cue.previous<=0)){
+   Remember(p,Sfx.Rail,color,.86f);Flash(p,color,44,18);Play(Sfx.Rail,.56f);
   }
   cue.previous=r.art;cue.blocks=r.counters;
   if(!r.Casting)return;
@@ -47,12 +61,12 @@ public partial class League {
   }
  }
  void ArtHud(Rotor me){
-  Box(28,606,295,74,panel);
-  Text(44,615,274,arts[me.style]+"     "+(me.Ready?"스페이스":me.Casting?"발동 중":Mathf.FloorToInt(me.charge*100)+"%"),19,me.Ready?lemon:paper);
-  Box(45,659,259,6,rule);
-  Box(45,659,259*me.charge,6,me.Ready?lemon:muted);
-  var foe=Guest?a:b;
-  if(foe&&foe.Ready){Box(498,62,284,32,panel);Text(498,62,284,"상대 준비 완료    "+arts[foe.style],16,coral,true);}
+  Soft(28,606,295,74,18,panel);
+  Text(44,615,274,"홍련 관통   "+(me.Ready?"스페이스":me.Casting?(me.Striking?"돌진 중":"벽으로 이동"):Mathf.FloorToInt(me.charge*100)+"%"),19,me.Ready?lemon:paper);
+  Soft(45,659,259,6,3,rule);
+  Soft(45,659,259*me.charge,6,3,me.Ready?lemon:muted);
+  var foe=free?Nearest(me):Guest?a:b;
+  if(foe&&foe.Ready){Box(498,62,284,32,panel);Text(498,62,284,"상대 준비 완료    "+"홍련 관통",16,coral,true);}
   float t=Time.unscaledTime-bannerAt;
   if(t<0||t>.83f)return;
   if(parried&&bannerGrade==ParryGrade.Partial){
@@ -60,7 +74,7 @@ public partial class League {
    return;
   }
   float fade=Mathf.Clamp01((.83f-t)*5);
-  Color accent=parried?(bannerGrade==ParryGrade.Partial?gold:cyan):inks[bannerStyle];accent.a=fade;
+  Color accent=parried?(bannerGrade==ParryGrade.Partial?gold:cyan):strikeColor;accent.a=fade;
   var saved=GUI.matrix;
   if(Event.current.type==EventType.Repaint){
    for(int i=0;i<44;i++){
@@ -79,7 +93,7 @@ public partial class League {
   Box(x-218,117,436,74,new Color(coal.r,coal.g,coal.b,.95f*fade));
   Box(x-238,113,422,4,accent);Box(x-173,191,410,4,accent);
   Text(x-206,135,118,rivalBanner?"상대":"나",19,accent,true);
-  Text(x-87,121,293,parried?(bannerGrade==ParryGrade.Perfect?"완벽 패링":bannerGrade==ParryGrade.Partial?"부분 패링":"빙결 반사"):arts[bannerStyle],36,new Color(1,1,1,fade),true);
+  Text(x-87,121,293,parried?(bannerGrade==ParryGrade.Perfect?"완벽 패링":bannerGrade==ParryGrade.Partial?"부분 패링":"패링"):"홍련 관통",36,new Color(1,1,1,fade),true);
   GUI.matrix=saved;
  }
 }

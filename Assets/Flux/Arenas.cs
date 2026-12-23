@@ -4,9 +4,9 @@ public partial class League {
  static readonly string[] courts={"클래식","핀볼","소용돌이","펄스"};
  static readonly string[] tactics={
   "기본 경기장입니다. 외곽 레일을 타고 강습하세요.",
-  "넓은 코너와 굴곡진 레인에서 범퍼를 맞혀 반사각을 노리세요.",
+  "타원형 경기장의 굴곡진 레인에서 범퍼를 맞혀 반사각을 노리세요.",
   "세 갈래 물결을 따라 흐름이 바뀝니다. 안팎의 회전 방향은 반대입니다.",
-  "중앙 언덕에서 충격파가 퍼집니다. 육각 레일 안쪽의 청록 지대로 피하세요."
+  "중앙 언덕에서 충격파가 퍼집니다. 원형 레일 안쪽의 청록 지대로 피하세요."
  };
  static readonly Color[] colors={new Color32(69,220,252,255),new Color32(255,173,63,255),new Color32(106,249,195,255),new Color32(255,111,154,255)};
  const string CourtKey="flux.court";
@@ -31,15 +31,15 @@ public partial class League {
   display.gameObject.SetActive(!open);
  }
  void CourtMenu(){
-  Box(32,20,417,681,panel);
+  Soft(32,20,417,681,26,panel);
   Text(62,50,391,"경기장 선택",35);
   Text(65,120,440,"온라인 대전에서는 방장이 선택합니다.",17,muted);
   for(int i=0;i<courts.Length;i++){
    float y=181+i*78;
    var hit=new Rect(65,y,352,68);
    bool selected=choice==i;
-   if(selected||hit.Contains(Event.current.mousePosition))Box(65,y,352,68,surface);
-   Box(65,y+10,5,48,colors[i]);
+   if(selected||hit.Contains(Event.current.mousePosition))Soft(65,y,352,68,16,surface);
+   Soft(71,y+24,11,20,6,colors[i]);
    Text(88,y+13,220,courts[i],24,selected?paper:muted);
    if(i==arena)Text(309,y+17,96,"사용 중",17,lemon,true);
    if(Tap(hit))choice=i;
@@ -48,7 +48,7 @@ public partial class League {
    arena=choice;PlayerPrefs.SetInt(CourtKey,arena);SelectCourt(false);
   }
   if(Button(65,610,352,"돌아가기"))SelectCourt(false);
-  Box(468,627,767,52,panel);
+  Soft(468,627,767,52,17,panel);
   Text(468,635,767,tactics[choice],18,paper,true);
  }
  void FieldView(int id,float seconds){
@@ -103,6 +103,7 @@ public partial class League {
   FieldFlash(p);
  }
  void FieldFlash(Vector3 p){
+  Remember(p+Vector3.up*(Track.Height(p)+.4f),arena==1?Sfx.Deflect:Sfx.Dash,colors[arena],.31f);
   Flash(p+Vector3.up*(Track.Height(p)+.4f),colors[arena],19,6);
   Play(arena==1?Sfx.Deflect:Sfx.Dash,.34f);
  }
@@ -114,8 +115,8 @@ public partial class League {
    name=t>=.75f?"충격파 발동":"충격파까지  "+((.75f-t)*rules.wavePeriod).ToString("0.0")+"초";
   }
   if(stage==Stage.Fight&&arena==2)name=Mathf.Cos(Mathf.PI*fieldTime/rules.flowPeriod)>0?"안쪽 시계 방향":"안쪽 반시계 방향";
-  Box(29,159,194,38,panel);
-  Text(41,161,175,name,17,colors[arena]);
+  Soft(29,20,194,38,16,panel);
+  Text(41,22,175,name,17,colors[arena]);
  }
 }
 }

@@ -1,10 +1,32 @@
 using UnityEngine;
 namespace Flux {
 public partial class League {
- enum Sfx {Menu,Fit,Count,Go,Launch,Dash,Rail,Special,Perfect,Deflect,Burst,Win,Lose,Light0,Light1,Hit0,Hit1,Heavy0,Heavy1}
+ enum Sfx {Menu,Fit,Count,Go,Launch,Dash,Rail,Special,Perfect,Deflect,Burst,Win,Lose,Light0,Light1,Hit0,Hit1,Heavy0,Heavy1,Crack}
  AudioClip[] clips;
  int hitVariant;
+ AudioSource blueSpin,goldSpin;
+ float lastClack=-1,lastRush=-1;
+ void SpinSound(AudioSource loop,Rotor top,float offset){
+  if(!loop||!loop.isActiveAndEnabled)return;
+  bool active=stage==Stage.Fight&&top&&!top.burst&&top.spin>Rotor.StopSpin&&volume>0;
+  float rpm=active?Mathf.Clamp01(top.spin/140):0;
+  float speed=active?Mathf.Clamp01((Guest?top.remoteVelocity:top.V).magnitude/16):0;
+  float target=active?volume*(.08f+.20f*rpm+.085f*speed)*(b?.77f:1):0;
+  loop.volume=Mathf.MoveTowards(loop.volume,target,Time.unscaledDeltaTime*1.25f);
+  if(!active){
+   if(loop.volume<=0&&loop.isPlaying)loop.Stop();
+   return;
+  }
+  loop.panStereo=Mathf.Clamp(top.P.x*.063f,-.5f,.5f);
+  loop.pitch=(.53f+.62f*rpm+.09f*speed+offset)*Mathf.Lerp(.68f,1,Time.timeScale);
+  if(!loop.isPlaying&&loop.clip)loop.Play();
+ }
  void Play(Sfx cue,float gain){
+  float now=Time.unscaledTime;
+  if(cue==Sfx.Dash||cue==Sfx.Rail||cue==Sfx.Special){
+   if(now-lastRush<.08f)gain*=.4f;
+   lastRush=now;
+  }
   var clip=clips[(int)cue];
   if(clip&&volume>0)source.PlayOneShot(clip,volume*gain);
  }
@@ -24,8 +46,7 @@ public partial class League {
   }
   if(e.rawType==EventType.MouseUp)dragView=false;
   if(dragView&&e.type==EventType.MouseDrag&&e.button==0){
-   inspection=Quaternion.AngleAxis(e.delta.y*.55f,cam.transform.right)
-    *Quaternion.AngleAxis(-e.delta.x*.55f,cam.transform.up)*inspection;
+   RotatePreview(e.delta);
    e.Use();
   }
   if(inside&&e.type==EventType.ScrollWheel){
@@ -35,6 +56,11 @@ public partial class League {
   if((manualView||Mathf.Abs(viewZoom-1)>.01f)&&Button(1080,625,159,"시점 초기화",false,38)){
    manualView=dragView=false;angle=0;viewZoom=1;
   }
+ }
+ void RotatePreview(Vector2 delta){
+  // IMGUI Y points down. Rotate the camera-facing surface along the drag.
+  var axis=-cam.transform.right*delta.y-cam.transform.up*delta.x;
+  if(axis.sqrMagnitude>0)inspection=Quaternion.AngleAxis(delta.magnitude*.55f,axis)*inspection;
  }
  void PlacePreview(){
   var pivot=Vector3.up*(.29f+rules.locks[user.kit.r].height*.75f);
@@ -46,10 +72,15 @@ public partial class League {
 
  void InitFx(){
   viewZoom=1;inspection=Quaternion.identity;manualView=dragView=false;
-  pulseTint=new MaterialPropertyBlock();
+
   volume=PlayerPrefs.GetFloat("flux.sound",volume);
   motion=PlayerPrefs.GetFloat("flux.shake",motion);
   source=GetComponent<AudioSource>();
+  blueSpin=player.GetComponent<AudioSource>();
+  goldSpin=opponent.GetComponent<AudioSource>();
+  var spinClip=Resources.Load<AudioClip>("Audio/Spin");
+  if(blueSpin)blueSpin.clip=spinClip;
+  if(goldSpin)goldSpin.clip=spinClip;
   source.pitch=1;
   var names=System.Enum.GetNames(typeof(Sfx));
   clips=System.Array.ConvertAll(names,n=>Resources.Load<AudioClip>("Audio/"+n));
@@ -69,7 +100,12 @@ public partial class League {
   Effects(pos,force,boosted,grade);
  }
  void Effects(Vector3 pos,float force,bool boosted,ParryGrade grade){
-  if(grade!=ParryGrade.None){ParryImpact(pos,grade);return;}
+  var contact=pos+Vector3.up*(Track.Height(pos)+.6f);
+  if(grade!=ParryGrade.None){
+   bool perfect=grade==ParryGrade.Perfect;
+   Remember(contact,perfect?Sfx.Perfect:Sfx.Deflect,perfect?cyan:gold,perfect?1:.57f);
+   ParryImpact(pos,grade);return;
+  }
   if(boosted&&SinceHit>=.95f){
    slow=.36f;impactAt=Time.unscaledTime;
    hitFocus=pos+Vector3.up*(Track.Height(pos)+.6f);
@@ -77,13 +113,23 @@ public partial class League {
   }
   float intensity=Mathf.Clamp01(force/16);
   var impact=intensity<.32f?Sfx.Light0:intensity<.82f?Sfx.Hit0:Sfx.Heavy0;
-  hitVariant^=1;Play((Sfx)((int)impact+hitVariant),.23f+.57f*intensity);
+  Remember(contact,(Sfx)((int)impact+(hitVariant^1)),boosted?cyan:gold,boosted?1:intensity);
+  float gap=Time.unscaledTime-lastClack;
+  if(gap>.045f||boosted){
+   hitVariant^=1;
+   float gain=(.24f+.52f*intensity)*Mathf.Lerp(.46f,1,Mathf.InverseLerp(.045f,.16f,gap));
+   Play((Sfx)((int)impact+hitVariant),gain);
+   lastClack=Time.unscaledTime;
+  }
   shake=intensity*(boosted?.125f:.025f);
   for(int i=0;i<8+intensity*32;i++){
    sparks.Emit(new ParticleSystem.EmitParams{position=pos+Vector3.up*(.65f+Track.Height(pos)),velocity=(Random.onUnitSphere+Vector3.up)*Random.Range(2,9),startLifetime=Random.Range(.13f,.46f),startColor=new Color(1,.53f,.07f),startSize=.045f},1);
   }
  }
  void LateUpdate(){
+  if(free){RawShotEvents(stage==Stage.Aim&&!locked);DrawFree();return;}
+  SpinSound(blueSpin,a,0);
+  SpinSound(goldSpin,b,.043f);
   RawShotEvents(tutorial&&!keyLesson||stage==Stage.Aim&&!locked);
   arrow.gameObject.SetActive(stage==Stage.Aim);
   if(picking){CourtPreview();return;}
@@ -97,7 +143,7 @@ public partial class League {
     preview.GetChild(0).localPosition=Vector3.up*(.29f+rules.locks[user.kit.r].height+gap);
     preview.GetChild(2).localPosition=Vector3.down*gap;
    }
-   cam.transform.position=Vector3.up*.49f+new Vector3(0,1.7f,-2.36f)*viewZoom;cam.transform.LookAt(Vector3.up*.49f);return;
+   cam.transform.position=Vector3.up*.49f+new Vector3(0,1.7f,-2.36f)*viewZoom;cam.transform.LookAt(Vector3.up*.49f);Showroom();return;
   }
   if(!a)return;
   DrawVenue();FieldView(arena,fieldTime);

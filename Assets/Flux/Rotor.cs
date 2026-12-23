@@ -7,6 +7,7 @@ public partial class Rotor:MonoBehaviour {
  public FluxRules.Lock ratchet;
  public FluxRules.Tip bit;
  public float spin,stress,cd,lean,rail,phase;
+ public int seat;
  public bool burst,primary,riding;
  float orbitSign,coast,boostTime,grace;
  bool spent;
@@ -38,19 +39,20 @@ public partial class Rotor:MonoBehaviour {
   // Wear accumulates within the current lock. Even a critical hit can break only that lock.
   float boundary=Locks==2?cell:ratchet.resistance;
   float damage=shock*rules.lockWear+Mathf.Max(0,shock*rules.peakImpact-cell*.4f);
+  if(ratchet.type==FluxRules.PartType.Defense)damage*=.76f;
   stress=Mathf.Min(boundary,stress+damage);
   burst=stress>=ratchet.resistance;
  }
  public float Stability=>Mathf.Clamp01(1-lean/48);
  public void Setup(FluxRules f,Kit k,Vector3 p,PartsLibrary parts){
-  spin=stress=cd=lean=rail=phase=0;
+  seat=-1;spin=stress=cd=lean=rail=phase=0;
   hitTime=-1;burst=primary=riding=assisted=spent=false;coast=boostTime=grace=0;
-  Freeze();
+  Freeze();finishVelocity=Vector3.zero;
   transform.SetPositionAndRotation(p,Quaternion.identity);
   body.position=p;body.rotation=Quaternion.identity;
   model.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
   trail.Clear();trail.time=0;trail.startWidth=.13f;trail.endWidth=0;
-  rules=f; ResetArt(k.skill); blade=f.blades[k.b]; ratchet=f.locks[k.r]; bit=f.tips[k.t];
+  rules=f; ResetArt(); blade=f.blades[k.b]; ratchet=f.locks[k.r]; bit=f.tips[k.t];
   GetComponent<SphereCollider>().radius=blade.radius;
   body.useGravity=false;
   body.mass=blade.mass;body.centerOfMass=Vector3.up*ratchet.center;
@@ -63,7 +65,9 @@ public partial class Rotor:MonoBehaviour {
   bladeMesh=model.GetChild(0).GetComponent<MeshFilter>().sharedMesh;
   blurMaterial=parts.motion;
  }
+ public Vector3 finishVelocity;
  public void Freeze(){
+  if(!body.isKinematic)finishVelocity=V;
   body.collisionDetectionMode=CollisionDetectionMode.Discrete;
   body.isKinematic=true;
  }
@@ -93,20 +97,40 @@ public partial class Rotor:MonoBehaviour {
   float speed=V.magnitude;
   // Integrate angular work against the effective bearing friction.
   float energy=.5f*inertia*spin*spin;
-  float torque=rules.spinDrain*.34f*(bit.loss+.075f*speed+.055f*lean+u.Move.magnitude*2);
+  Vector3 drive=u.Move;
+  float input=drive.magnitude;
+  float torque=rules.spinDrain*.34f*(bit.loss+.075f*speed+.055f*lean+input*2);
+  if(bit.driver==FluxRules.PartType.Stamina&&!riding&&!Casting&&!Boosted)
+   torque*=Mathf.Lerp(.72f,1,input);
+  if(bit.driver==FluxRules.PartType.Attack)torque*=1+.16f*input;
+  if(ratchet.type==FluxRules.PartType.Stamina)torque*=Mathf.Lerp(.81f,1,Mathf.InverseLerp(4,18,lean));
   spin=Mathf.Sqrt(Mathf.Max(0,2*(energy-spin*torque*dt)/inertia));
   // At low angular velocity the tilted shell starts dragging on the floor.
   float wobble=Mathf.InverseLerp(42,22,spin);
   spin=Mathf.Max(0,spin-rules.wobbleDrain*wobble*dt);
   body.angularVelocity=Vector3.up*spin;
   float tiltTarget=Mathf.Lerp(2,43,Mathf.InverseLerp(52,5,spin))+speed*(.18f+ratchet.center);
-  lean=Mathf.MoveTowards(lean,tiltTarget,dt*(lean>tiltTarget?18:12));
+  lean=Mathf.MoveTowards(lean,tiltTarget,dt*(lean>tiltTarget?(ratchet.type==FluxRules.PartType.Balance?32:18):12));
   phase+=dt*(4+lean*.22f);
   Vector3 tangent=Vector3.Cross(Vector3.up,V);
   Vector3 a=Track.Downhill(P,rules.slope)-V*bit.grip+tangent*(bit.curve+Mathf.Sin(phase)*lean*.014f);
   // Apply the same bounded steering and lateral braking to humans and AI.
-  Vector3 drive=u.Move;
-  a+=drive*bit.speed*1.65f-V*(drive.magnitude*.92f);
+  a+=drive*bit.speed*1.65f-V*(input*.92f);
+  switch(bit.driver){
+   case FluxRules.PartType.Attack:
+    a+=drive*bit.speed*.48f;
+    break;
+   case FluxRules.PartType.Defense:
+    // Braking is gradual so a collision still displaces this top.
+    a-=(Vector3.ClampMagnitude(P,4)*1.2f+V*1.45f)*(1-input);
+    break;
+   case FluxRules.PartType.Stamina:
+    a-=drive*bit.speed*.36f;
+    break;
+   case FluxRules.PartType.Balance:
+    if(input>.01f)a-=Vector3.ProjectOnPlane(V,drive)*(input*2.6f);
+    break;
+  }
   a+=new Vector3(Mathf.Sin(phase),0,Mathf.Cos(phase))*lean*.14f;
   Technique(u,target,dt);
   if(!Casting&&u.dash&&cd<=0&&spin>12){
@@ -124,7 +148,7 @@ public partial class Rotor:MonoBehaviour {
     heading=Assist(heading,offset+target.V*lead,rules.aimAssist);
    }
    boostTime=boosted?.46f:0;grace=0;
-   body.linearVelocity=heading*(boosted?rules.railDash:rules.dash+Mathf.Max(0,Vector3.Dot(V,heading)));
+   body.linearVelocity=heading*(boosted?rules.railDash:rules.dash*(bit.driver==FluxRules.PartType.Attack?1.18f:1)+Mathf.Max(0,Vector3.Dot(V,heading)));
    riding=assisted=false;rail=boosted?.5f:.15f;
    spin-=3; cd=rules.cooldown;
   }
@@ -172,7 +196,7 @@ public partial class Rotor:MonoBehaviour {
   return true;
  }
  void OnCollisionEnter(Collision c){
-  if(body.isKinematic)return;
+  if(body.isKinematic||CatchWall(c))return;
   Rotor other=c.gameObject.GetComponent<Rotor>();
   if(!Boosted&&Time.time-hitTime<.055f&&!(other&&(guard>0||other.guard>0)))return;
   if(Boosted)spent=true;
@@ -190,12 +214,20 @@ public partial class Rotor:MonoBehaviour {
    if(other.Boosted)shock*=rules.railImpact;
    else if(Boosted)shock*=.5f;
    shock=Clash(other,shock);
-   DamageLocks(shock);
-   lean=Mathf.Min(48,lean+shock*.8f);
-   spin=Mathf.Max(0,spin-shock*rules.hitDrain);
-   if(!Redirect(other,point.normal,force))body.AddForce(point.normal*shock*rules.impulseScale,ForceMode.Impulse);
-   if(primary)impact?.Invoke(point.point,force,Boosted||other.Boosted,(ParryGrade)Mathf.Max((int)Timing,(int)other.Timing));
+   float impulse=ApplyContact(other,shock,force);
+   if(!Redirect(other,point.normal,force))body.AddForce(point.normal*impulse,ForceMode.Impulse);
+   if(seat>=0?seat<other.seat:primary)impact?.Invoke(point.point,force,Boosted||other.Boosted,(ParryGrade)Mathf.Max((int)Timing,(int)other.Timing));
   }else spin=Mathf.Max(0,spin-force*.055f);
+ }
+ // Keep recoil, spin loss and lock wear separate so mixed kits retain each trait.
+ float ApplyContact(Rotor other,float shock,float speed){
+  float hard=Mathf.InverseLerp(6,18,speed);
+  float wear=other.ratchet.type==FluxRules.PartType.Attack?1+.25f*hard:1;
+  DamageLocks(shock*wear);
+  lean=Mathf.Min(48,lean+shock*(blade.type==FluxRules.PartType.Balance?.46f:.8f));
+  spin=Mathf.Max(0,spin-shock*rules.hitDrain*(blade.type==FluxRules.PartType.Stamina?.66f:1));
+  float push=other.blade.type==FluxRules.PartType.Attack?1+.38f*hard:1;
+  return shock*rules.impulseScale*push*(blade.type==FluxRules.PartType.Defense?.68f:1);
  }
  public void Pose(){
   float height=Track.Height(transform.position);

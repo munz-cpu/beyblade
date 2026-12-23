@@ -16,7 +16,8 @@ public partial class League:MonoBehaviour {
  Vector3 lastPoint;
  string result="",message="",roomCode="";
  bool practice;
- Pilot pilot=new();
+ Pilot pilot=new(),watchPilot=new();
+ bool spectating;
  Link link;
  Packet latest;
  bool Guest=>link!=null&&!link.host;
@@ -41,6 +42,7 @@ public partial class League:MonoBehaviour {
   ReleaseFx();
  }
  void Clean(){
+  if(extras!=null)foreach(var extra in extras)if(extra)extra.gameObject.SetActive(false);
   player.gameObject.SetActive(false);
   opponent.gameObject.SetActive(false);
   display.gameObject.SetActive(false);
@@ -49,11 +51,11 @@ public partial class League:MonoBehaviour {
   slow=0;Time.timeScale=1;shake=0;ResetShotFx();first=second=default;bannerAt=-10;
  }
  void Home(string note=""){
-  link?.Dispose();link=null;latest=null;Clean();epoch=eventId=0;
+  link?.Dispose();link=null;latest=null;Clean();LobbyStart();epoch=eventId=0;
   arena=Mathf.Clamp(PlayerPrefs.GetInt(CourtKey),0,courts.Length-1);
   if(tutorial)StopLesson();
   draggingShot=tutorial=locked=rivalLocked=false;pull.Reset();stage=Stage.Menu;message=note;left=right=round=0;remote=default;
-  swap=0;user.ready=user.dash=user.special=practice=false;track.gameObject.SetActive(false);
+  spectating=false;swap=0;user.ready=user.dash=user.special=practice=false;track.gameObject.SetActive(false);
   ShowKit();
  }
  void ShowKit(){
@@ -63,7 +65,7 @@ public partial class League:MonoBehaviour {
   PlayerPrefs.SetString("flux.kit",JsonUtility.ToJson(user.kit));
  }
  void Connect(bool host){
-  try{link=new Link();link.Open(roomCode,host);stage=Stage.Room;message="";}
+  try{LobbyStart();link=new Link();link.Left=LeaveSeat;link.Open(roomCode,host);stage=Stage.Room;message="";}
   catch(System.Exception e){Home(e.Message);}
  }
  void Change(Stage s){
@@ -87,11 +89,12 @@ public partial class League:MonoBehaviour {
   practice=solo;round=left=right=0;
   if(link==null){
    int type=Random.Range(0,rules.blades.Length);
-   remote.kit=new Kit{skill=Random.Range(0,2),b=type,r=Random.Range(0,rules.locks.Length),t=Random.Range(0,rules.tips.Length)};
+   remote.kit=new Kit{b=type,r=Random.Range(0,rules.locks.Length),t=Random.Range(0,rules.tips.Length)};
   }
   Next();
  }
  void Next(){
+  if(spectating){pilot=new Pilot();watchPilot=new Pilot();}
   gained=roundWinner=0;round++;result="";Change(Stage.Count);timer=3;Board();
   if(link==null){
    remote.mouseShot=false;remote.aim=Random.Range(-18f,18f)*(1-level*.38f);
@@ -99,6 +102,7 @@ public partial class League:MonoBehaviour {
   }
  }
  void Advance(){
+  if(link!=null&&(stage==Stage.Room||free)){OnlineAdvance();return;}
   if(!user.ready||link!=null&&!remote.ready)return;
   switch(stage){
    case Stage.Room:case Stage.Final:Begin(practice);break;
@@ -113,6 +117,7 @@ public partial class League:MonoBehaviour {
  }
  void FixedUpdate(){
   if(Guest||stage!=Stage.Fight)return;
+  if(free){FreeStep();return;}
   int x=Finish(a),y=Finish(b);
   if(x+y!=0){
    int f=x!=0?x:y;
@@ -125,23 +130,29 @@ public partial class League:MonoBehaviour {
    scoreFlash=Time.unscaledTime;
    Change(practice||Mathf.Max(left,right)>=rules.target?Stage.Final:Stage.Result);
    roundWinner=tie?2:x==0?1:-1;
-   AwardRound();Won(x==0);BeginReplay();return;
+   if(!spectating)AwardRound();
+   Won(spectating||x==0);BeginReplay();return;
   }
   // Sample both approaches before either player changes velocity.
   var rivalInput=b&&link==null?pilot.Think(level,b,a,remote.kit.b,arena,fieldTime,rules):remote;
+  var localInput=user;
+  if(spectating){
+   localInput=watchPilot.Think(level,a,b,user.kit.b,arena,fieldTime,rules);
+   localInput.dash=localInput.special=rivalInput.dash=rivalInput.special=false;
+  }
   float incomingB=b&&rivalInput.dash?b.Incoming(a,false):-1;
-  a.Step(user,Time.fixedDeltaTime,b);user.dash=user.special=false;
+  a.Step(localInput,Time.fixedDeltaTime,b);user.dash=user.special=false;
   if(b){b.Step(rivalInput,Time.fixedDeltaTime,a,incomingB);remote.dash=remote.special=false;}
   FieldStep();
  }
  void Update(){
   if(tutorial)TickLesson();
-  ReadDestination();
+  if(!spectating&&!WatchingOut)ReadDestination();
   var k=Keyboard.current;
   if(k!=null){
    if(k.escapeKey.wasPressedThisFrame){Home();return;}
 
-   if(stage==Stage.Fight){
+   if(!spectating&&!WatchingOut&&stage==Stage.Fight){
     user.special|=k.spaceKey.wasPressedThisFrame;
 
    }
@@ -157,17 +168,26 @@ public partial class League:MonoBehaviour {
    catch(System.Exception e){Home(e.Message);return;}
   }
   if(Guest){
+   if(free){if(stage==Stage.Fight)ApplyFree(false);return;}
    if(latest!=null&&a&&stage<Stage.Result){
     latest.a.Apply(a,false);latest.b.Apply(b,false);
    }
    return;
   }
+  if(spectating&&stage==Stage.Result&&!showReplay&&Time.unscaledTime-scoreFlash>=2)user.ready=true;
   Advance();
   if(stage==Stage.Count){
    int old=Mathf.CeilToInt(timer);timer-=Time.unscaledDeltaTime;
    if(Mathf.CeilToInt(timer)!=old)Play(timer<=0?Sfx.Go:Sfx.Count,.39f);
-   if(timer<=0){Change(Stage.Aim);OpenShot();}
-  }else if(stage==Stage.Aim)ResolveShot();
+   if(timer<=0){
+    if(spectating){
+     var launch=user;
+     launch.aim=Random.Range(-18f,18f)*(1-level*.38f);
+     launch.power=Random.Range(.65f+level*.13f,1);launch.tilt=Random.Range(2,17);launch.mouseShot=false;
+     Change(Stage.Fight);a.Launch(launch,1);b.Launch(remote,-1);Play(Sfx.Launch,.67f);
+    }else{Change(Stage.Aim);OpenShot();}
+   }
+  }else if(stage==Stage.Aim){if(free)ResolveFree();else ResolveShot();}
   slow-=Time.unscaledDeltaTime;Time.timeScale=slow>0?(PerfectAge<rules.perfectSlowSeconds?.2f:.32f):1;
  }
  Packet Write(){
@@ -178,13 +198,16 @@ public partial class League:MonoBehaviour {
   }
   p.arena=arena;p.fieldTime=fieldTime;p.fieldEvent=fieldEvent;p.fieldPoint=fieldPoint;
   p.left=left;p.right=right;p.round=round;p.clock=timer;p.result=result;p.scale=Time.timeScale;
-  if(a){p.a=new Frame(a);p.b=new Frame(b);}
+  FillRoster(p);
+  if(!free&&a){p.a=new Frame(a);p.b=new Frame(b);}
   p.eventId=eventId;p.point=lastPoint;p.force=lastForce;p.railHit=railHit;p.parryHit=parryHit;p.winner=roundWinner;
   return p;
  }
  void Read(Packet p){
   if(!Guest){
    if(p.epoch!=epoch||p.stage!=stage)return;
+   if(stage==Stage.Room){SyncRoom(p.slot,p.input);return;}
+   if(free){FreeRead(p);return;}
    if(stage==Stage.Aim){
     if(!rivalLocked&&Now-opened<=Ripcord.Window+.24&&Ripcord.Decode(p,out var shot)){
      shot.Apply(ref remote,true);rivalLocked=true;
@@ -202,7 +225,7 @@ public partial class League:MonoBehaviour {
   }
   if(p.stage<Stage.Room||p.stage>Stage.Final||!(p.scale>=.2f&&p.scale<=1))throw new System.FormatException();
   if(p.arena<0||p.arena>=courts.Length||!(p.fieldTime>=0&&p.fieldTime<86400))throw new System.FormatException();
-  arena=p.arena;
+  arena=p.arena;ReceiveRoster(p);if(free)return;
   remote=p.input;latest=p;timer=p.clock;left=p.left;right=p.right;round=p.round;result=p.result;
   if(epoch!=p.epoch){
    epoch=p.epoch;stage=p.stage;user.ready=user.dash=user.special=false;
