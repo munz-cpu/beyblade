@@ -116,8 +116,8 @@ Unity 플레이 모드의 메인 메뉴에서 각 테스트를 개별 실행한�
 - 조작 불가에서는 AI전과 2~6인전 모두 외곽 레일 자동 진입, 궤도 보정, 레일 가속을 끈다. 경사와 마찰, 벽 충돌, 맵 효과는 유지한다. 조작 가능과 연습은 기존 레일을 사용한다. Docs/Flux/RailModes.cs에서 두 모드의 진입을 비교한다.
 - 팽이끼리의 일반 충돌은 세기와 무관하게 실제 배틀 녹음 Heavy1과 Heavy0을 교대로 사용한다. 충격량과 충돌 간격으로 음량을 조절하며 리플레이에도 같은 클립을 기록한다. Docs/Flux/ContactPreview.wav는 약한 순서부터 네 단계의 음량 예시다.
 
-- 버튼, 탭, 도색은 Press를 사용한다. 실제 부품 교체 시 Unclip과 조립 완료 시 Latch를 재생한다. 보상 숫자는 기존 Menu와 Fit을 유지한다. 3·2·1과 발사 신호는 Three, Two, One, ShootBell로 구분하며 게스트도 표시된 시간에 맞춰 재생한다.
-- 버튼과 기어 교체 음원은 Kenney [Interface Sounds](https://kenney.nl/assets/interface-sounds)와 [Impact Sounds](https://kenney.nl/assets/impact-sounds), Sadiquecat 배틀 녹음을 자르고 속도·음량을 조절해 겹친 CC0 편집본이다. Assets/Flux/SoundSources의 interface-sounds.txt, impact-sounds.txt, Battle794834.txt 참조. Unity 에디터에서 Docs/Flux/DecodeUI.cs 실행 후 node Docs/Flux/InterfaceAudio.cjs로 재생성한다. 미리듣기는 Docs/Flux/InterfacePreview.wav, 플레이 모드 검사는 Docs/Flux/InterfaceCheck.cs.
+- 버튼, 탭, 도색은 Press를 사용한다. 실제 부품 교체 시 Press 없이 Unclip과 조립 완료 시 Latch를 재생한다. 보상 숫자는 기존 Menu와 Fit을 유지한다. 3·2·1과 발사 신호는 Three, Two, One, ShootBell로 구분하며 게스트도 표시된 시간에 맞춰 재생한다.
+- 버튼은 Kenney Interface Sounds를 사용한다. 교체음은 Kenney Impact Sounds, Sci-Fi Sounds, Interface Sounds의 CC0 편집본이다. 터빈과 공기 흡입음이 차오른 뒤 저음 타격과 짧은 분사음으로 마무리한다. Unity에서 Docs/Flux/DecodeUI.cs 실행 후 Docs/Flux의 GearAudio.cjs, InterfaceAudio.cjs 순서로 node 실행. GearPreview.wav로 미리 듣고 메뉴 플레이 모드에서 GearCheck.cs, InterfaceCheck.cs로 확인한다.
 - 카운트다운만 레이싱 전자 신호음을 사용한다. Three, Two, One은 동일한 660 Hz 145 ms, ShootBell은 1320 Hz 560 ms이며 발사음을 위해 뒤쪽 음량을 낮춘다. 미리듣기는 Docs/Flux/CountdownPreview.wav에 있다.
 
 ## 부품 숙련도
@@ -137,4 +137,9 @@ Unity 플레이 모드의 메인 메뉴에서 각 테스트를 개별 실행한�
 - 블레이드, 래칫, 드라이버의 개별 숙련도는 단계 버튼이나 점수 슬라이더로 선택한 후 적용한다. 진행도 편집은 로컬 저장에 반영되고, 즉시 발사 테스트의 숙련도 설정은 일시적이다. 온라인과 전투 중에는 진행도를 편집할 수 없다.
 - 스페이스 홍련 관통의 준비 시간은 FluxRules.strikeWindup 기본 0.35초다. 발동 중 감속하며 수축하는 링을 표시하고 준비 중의 벽 접촉은 반사 판정에서 제외한다. 기존 art 값에 준비 시간을 포함해 게스트에 동기화한다. 우클릭 일반 돌진, 레일 강습 및 패링 입력에는 지연을 추가하지 않는다.
 - Docs/Flux/ProgressDebug.cs는 기존 저장을 복원하며 편집 기능을 검사하고 Docs/Flux/BankShot.cs는 경기장별 준비 시간과 반사를 검사한다.
-- 설명과 조작 안내는 별도 배경 상자를 그리지 않는다. 경기장 위 문구는 Hint로 글자에만 그림자를 넣는다. 버튼, 선택 상태, 점수와 보상, 게이지는 기존 대비를 유지한다. 에디터 안내는 줄바꿈 라벨로 표시한다.
+- 설명과 조작 안내는 별도 배경 상자를 그리지 않는다. 경기장 위 안내는 Hint에서 Black Han Sans와 화면 크기 기준 약 1px 검은 외곽선을 사용한다. 버튼, 선택 상태, 점수와 보상, 게이지는 기존 대비를 유지한다. 에디터 안내는 줄바꿈 라벨로 표시한다.
+- Resources/ControlGlyphs.png는 직접 그린 4×4 조작 아이콘 모음이다. Panels.cs의 Glyph 순서대로 왼쪽 위부터 표시한다. 슛은 마우스 버튼과 회전 방향, 각도와 출력으로 표시한다. 아이콘은 조작을 보조한다. 회전 방향, 발사 각도와 파워, 돌진·패링, 스킬 이름과 단축키는 짧은 글자로 명시한다. 자세한 조작 안내는 튜토리얼과 설정에 남긴다.
+- 기어 목록은 실제 메시로 렌더링한 4열 썸네일과 잠금 레벨을 표시한다. 마우스를 올리면 하단에 부품명·타입·특성이 표시되며 클릭 시 장착한다. 잠긴 부품은 미리보기만 가능하다. 기어 화면 왼쪽 아래 메인 메뉴로 버튼과 오른쪽 아래 Esc 링크는 ReturnToMenu를 공유한다. 숙련도와 도색은 별도 탭으로 분리한다. Esc | 메인 메뉴는 화면 오른쪽 아래에 흰 글자와 얇은 검정 외곽선만 사용한다. 클릭과 Esc는 ReturnToMenu를 공유하고 HomeArea는 발사와 조향 입력에서 제외한다.
+- 기어 썸네일은 기본 색상으로 고정하고 오른쪽 3D 모델에는 사용자 도색을 적용한다. SampleScene 편집 모드에서 unity cmd script eval --file Docs/Flux/BakeGearThumbnails.cs로 Resources/GearThumbnails.png를 갱신한다. 128px 타일을 8열로 배치하고 블레이드 12, 래칫 8, 드라이버 8 순서를 유지한다.
+
+- 경기 중 Esc 또는 우측 하단 경기 메뉴에서 계속하기, 설정, 메인 메뉴로 나가기를 선택한다. Esc는 설정에서 한 단계 뒤로, 경기 메뉴에서 재개한다. 오프라인은 물리와 발사 시간을 멈추고 온라인은 로컬 조작만 막는다. 메뉴 플레이 모드 검사 파일은 Docs/Flux/PauseCheck.cs다.

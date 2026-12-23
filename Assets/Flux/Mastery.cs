@@ -62,8 +62,7 @@ public partial class League {
    Text(275,y+2,134,active?"활성":(i==1?SecondTier:ThirdTier)+"점 해금",15,active?lemon:muted,true);
    Text(80,y+30,330,parts.Length>1?parts[1]:"",16,paper);
   }
-  Text(66,539,354,tier==3?"최고 숙련도  ·  라운드당 각 효과 1회":$"다음 해금까지 {next-Points(slot,selected)}점   ·   승리 2점 / 그 외 1점",16,muted);
-  Text(66,571,354,"연습과 발사 실격은 숙련도에서 제외됩니다.",15,muted);
+
  }
  void GearPulse(Rotor r,ref Cue cue,Vector3 p){
   int added=r.procs&~cue.seen;

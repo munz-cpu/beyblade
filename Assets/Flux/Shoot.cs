@@ -14,13 +14,14 @@ public partial class League {
  float Remaining=>Mathf.Max(0,Ripcord.Window-(float)(Now-opened));
  void OnEnable()=>InputSystem.onEvent+=Listen;
  void OnDisable(){
+  CloseMatchMenu();
   InputSystem.onEvent-=Listen;
   RawShotEvents(false);
  }
 
  // Read individual press timestamps so a fast pass between frames still counts.
  void Listen(InputEventPtr e,InputDevice device){
-  if((!tutorial&&stage!=Stage.Aim)||locked)return;
+  if(matchMenu||(!tutorial&&stage!=Stage.Aim)||locked)return;
   if(!e.IsA<StateEvent>()&&!e.IsA<DeltaStateEvent>())return;
   if(!tutorial&&(e.time<opened||e.time>opened+Ripcord.Window))return;
   if(device is Mouse mouse){ListenMouse(mouse,e);return;}
@@ -127,7 +128,7 @@ public partial class League {
    else LiveKeys();
   }
   Text(140,554,1000,keyLesson?"위에서 아래로 2키 이상 쓸어내리세요. 마지막 줄이 빠져도 발사됩니다.":"실전에서는 2초 안에 발사하세요. 화면 높이의 약 3분의 1을 0.16초 안에 당기면 최대 출력입니다.",17,muted,true);
-  if(Button(140,615,190,"메인 메뉴")){Home();return;}
+
   if(keyLesson&&Button(348,615,208,"시범 다시 보기"))KeyboardLesson();
   if(Button(597,615,240,watching?"직접 따라 하기":"다시 연습")){
    StopLesson();pull.Reset();draggingShot=false;

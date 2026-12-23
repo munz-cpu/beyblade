@@ -1,0 +1,40 @@
+using UnityEngine;
+var L=UnityEngine.Object.FindAnyObjectByType<Flux.League>();
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+object Get(string k)=>typeof(Flux.League).GetField(k,flags).GetValue(L);
+void Set(string k,object v)=>typeof(Flux.League).GetField(k,flags).SetValue(L,v);
+void Call(string k,params object[] args)=>typeof(Flux.League).GetMethod(k,flags).Invoke(L,args);
+if(!Application.isPlaying||Get("source")==null||(Flux.Stage)Get("stage")!=Flux.Stage.Menu)return "busy";
+try{
+ L.Begin(true);
+ Call("EscapeMenu");
+ float before=(float)Get("timer");
+ await System.Threading.Tasks.Task.Delay(350);
+ if(Time.timeScale!=0||before!=(float)Get("timer"))throw new System.Exception("countdown");
+ Set("matchOptions",true);
+ await System.Threading.Tasks.Task.Delay(200);
+ Call("EscapeMenu");
+ if((bool)Get("matchOptions")||!(bool)Get("matchMenu"))throw new System.Exception("back");
+ Call("EscapeMenu");
+ for(int i=0;i<180&&(Flux.Stage)Get("stage")==Flux.Stage.Count;i++)await System.Threading.Tasks.Task.Delay(30);
+ if((Flux.Stage)Get("stage")!=Flux.Stage.Aim)throw new System.Exception("aim");
+ Call("EscapeMenu");
+ await System.Threading.Tasks.Task.Delay(2250);
+ Call("EscapeMenu");
+ await System.Threading.Tasks.Task.Delay(100);
+ double age=Time.realtimeSinceStartupAsDouble-(double)Get("opened");
+ if(age>.8||Time.timeScale!=1||(Flux.Stage)Get("stage")!=Flux.Stage.Aim)throw new System.Exception("resume");
+ var cmd=(Flux.Command)Get("user");cmd.power=.88f;Set("user",cmd);Set("locked",true);
+ await System.Threading.Tasks.Task.Delay(240);
+ if((Flux.Stage)Get("stage")!=Flux.Stage.Fight)throw new System.Exception("launch");
+ Call("EscapeMenu");
+ var rotor=(Component)Get("a");var pos=rotor.transform.position;
+ await System.Threading.Tasks.Task.Delay(350);
+ if(pos!=rotor.transform.position||Time.timeScale!=0)throw new System.Exception("physics");
+ Call("EscapeMenu");
+ await System.Threading.Tasks.Task.Delay(150);
+ if(pos==rotor.transform.position)throw new System.Exception("restart");
+ Call("EscapeMenu");Call("ReturnToMenu");
+ return $"countdown, settings, resume OK age={age} stage={Get("stage")} menu={Get("matchMenu")} scale={Time.timeScale}";
+}finally{if(L&&(Flux.Stage)Get("stage")!=Flux.Stage.Menu)Call("Home","");}
+

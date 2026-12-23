@@ -42,6 +42,7 @@ public partial class League:MonoBehaviour {
   ReleaseFx();
  }
  void Clean(){
+  CloseMatchMenu();pausedSeconds=0;
   if(extras!=null)foreach(var extra in extras)if(extra)extra.gameObject.SetActive(false);
   player.gameObject.SetActive(false);
   opponent.gameObject.SetActive(false);
@@ -150,12 +151,14 @@ public partial class League:MonoBehaviour {
   FieldStep();
  }
  void Update(){
+  var k=Keyboard.current;
+  bool escape=k!=null&&k.escapeKey.wasPressedThisFrame;
+  if(escape)EscapeMenu();
+  if(Frozen)return;
   TickResults();
   if(tutorial)TickLesson();
-  if(!launchOnly&&!WatchingOut)ReadDestination();
-  var k=Keyboard.current;
-  if(k!=null){
-   if(k.escapeKey.wasPressedThisFrame){Home();return;}
+  if(!matchMenu&&!escape&&!launchOnly&&!WatchingOut)ReadDestination();
+  if(!matchMenu&&!escape&&k!=null){
 
    if(!launchOnly&&!WatchingOut&&stage==Stage.Fight){
     user.special|=k.spaceKey.wasPressedThisFrame;

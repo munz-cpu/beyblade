@@ -22,34 +22,49 @@ public partial class League {
    painting=true;selected=user.kit.Id(slot);library.Fit(display,user.kit,rules);
   }
   if(details)MasterPanel();else if(painting)PaintPanel();else BrowseParts();
+  if(Button(65,619,352,"메인 메뉴로",false,48))ReturnToMenu();
  }
  string PartTypeName(int id)=>FluxRules.Tip.TypeLabel(slot==0?rules.blades[id].type:slot==1?rules.locks[id].type:rules.tips[id].driver);
+ Texture2D gearThumbnails;
  void BrowseParts(){
-  int equipped=user.kit.Id(slot);
+  if(!gearThumbnails)gearThumbnails=Resources.Load<Texture2D>("GearThumbnails");
+  int equipped=user.kit.Id(slot),hovered=-1;
   for(int i=0;i<Count(slot);i++){
-   float x=64+(i%3)*119,y=245+(i/3)*57;
+   float x=64+(i%4)*90,y=239+(i/4)*90;
+   var rect=new Rect(x,y,82,82);
+   bool focus=rect.Contains(Event.current.mousePosition);
+   if(focus)hovered=i;
    int need=Requirement(slot,i);
    bool lockedPart=Rank<need;
-   float hover=Highlight(new Rect(x,y,113,51));
-   Soft(x,y,112,51,11,i==selected?lemon:Color.Lerp(surface,hoverFill,hover));
-   if(i==equipped&&i!=selected)Soft(x+7,y+7,6,6,3,lemon);
-   Text(x,y+1,113,PartName(slot,i),17,i==selected?coal:lockedPart?muted:paper,true);
-   Text(x,y+24,113,lockedPart?"LV "+need+" 잠금":PartTypeName(i),14,i==selected?coal:lockedPart?muted:paper,true);
-   if(swap<=0&&Tap(new Rect(x,y,113,51))){
+   float hover=Highlight(rect);
+   if(i==selected||focus)Soft(x-2,y-2,86,86,15,i==selected?lemon:paper);
+   Soft(x,y,82,82,13,Color.Lerp(i==selected?new Color32(26,61,70,255):surface,hoverFill,hover));
+   if(gearThumbnails){
+    int tile=GearBook.Index(slot,i)/3;
+    var tint=GUI.color;
+    if(lockedPart&&!focus&&i!=selected)GUI.color=tint*new Color(.66f,.69f,.78f,.82f);
+    float size=70+hover*8;
+    GUI.DrawTextureWithTexCoords(new Rect(rect.center.x-size*.5f,rect.center.y-size*.5f,size,size),
+      gearThumbnails,new Rect((tile%8)*.125f,(3-tile/8)*.25f,.125f,.25f));
+    GUI.color=tint;
+   }else Text(x,y+24,82,PartName(slot,i),15,paper,true);
+   if(i==equipped&&i!=selected)Soft(x+5,y+5,8,8,4,lemon);
+   if(lockedPart)Hint(x,y+52,82,"Lv."+need,14,paper,true);
+   if(swap<=0&&Tap(rect,lockedPart||i==equipped)){
     selected=i;
     var kit=user.kit;kit.Select(slot,i);RestorePaint(ref kit,slot);
-    if(lockedPart||i==equipped){library.Fit(display,kit,rules);}
+    if(lockedPart||i==equipped)library.Fit(display,kit,rules);
     else{pending=kit;swap=1;replaced=false;Play(Sfx.Unclip,.4f);}
    }
   }
-  Text(78,487,246,PartName(slot,selected)+"   ·   "+PartTypeName(selected),18,paper);
-  Text(310,489,98,Rank<Requirement(slot,selected)?"미리보기":"장착 중",15,lemon,true);
-  string trait=slot==0?rules.blades[selected].Trait:slot==1?rules.locks[selected].Trait:rules.tips[selected].Trait;
-  Text(78,523,341,trait,16,paper);
-  int tier=Tier(slot,selected);
-  Text(78,557,161,ProgressText(slot,selected),16,lemon);
-  string skill=rules.masteryMoves[GearBook.Index(slot,selected)+tier-1].Title;
-  if(Button(241,554,164,skill+"   ›",false,38))details=true;
+  // Reserve a fixed caption so hovering never covers a neighbouring part.
+  int shown=hovered>=0?hovered:selected;
+  float bottom=239+((Count(slot)+3)/4)*90+6;
+  Text(66,bottom,160,PartName(slot,shown),23,paper);
+  Text(219,bottom+3,140,PartTypeName(shown),18,lemon);
+  if(Rank<Requirement(slot,shown))Text(333,bottom+5,83,"미리보기",15,muted,true);
+  string trait=slot==0?rules.blades[shown].Trait:slot==1?rules.locks[shown].Trait:rules.tips[shown].Trait;
+  Text(66,bottom+37,360,trait,16,paper);
  }
  void Specs(float center,int id){
   int currentId=user.kit.Id(slot);
@@ -105,8 +120,8 @@ public partial class League {
   job.pattern=Options(411,job.pattern,patterns);
   Text(65,451,350,"표면 마감",16);
   job.finish=Options(482,job.finish,finishes);
-  if(Button(65,535,350,"이 부품 도색 초기화",false,38))job=default;
-  Text(65,578,365,"부품별 자동 저장   ·   첫 칸은 원래 색상",14,muted);
+  if(Button(65,535,350,"도색 초기화",false,38))job=default;
+
   if(job.Equals(old))return;
   user.kit.Paint(slot,job);
   PlayerPrefs.SetString(PaintKey(user.kit,slot),JsonUtility.ToJson(job));

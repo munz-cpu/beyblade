@@ -77,7 +77,7 @@ public partial class League {
   }
   GUI.matrix=saved;
   if(available){
-   Hint(center.x-39,center.y+outer+4,78,"우클릭",16,color,true);
+   Hint(center.x-67,center.y+outer+4,134,"우클릭 패링",17,color,true);
   }
  }
 }

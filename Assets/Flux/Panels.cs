@@ -41,13 +41,130 @@ public partial class League {
   if(!focused&&string.IsNullOrEmpty(s))Text(81,y+7,309,"방 코드 입력",17,muted);
   return GUI.TextField(new Rect(80,y,320,48),s,64,style);
  }
+ [System.NonSerialized] GUIStyle fieldType;
+ Texture2D controlGlyphs;
+ enum Glyph { Left, Right, Clockwise, Counter, Down, Keyboard, Dash, Guard, Skill, Alert, Aim, Watch, Space, Speed, Pulse, Timer }
+ void Icon(Glyph icon,float x,float y,float size,float angle=0){
+  if(Event.current.type!=EventType.Repaint)return;
+  if(!controlGlyphs)controlGlyphs=Resources.Load<Texture2D>("ControlGlyphs");
+  if(!controlGlyphs)return;
+  int i=(int)icon;
+  var matrix=GUI.matrix;
+  if(angle!=0)GUIUtility.RotateAroundPivot(angle,new Vector2(x,y));
+  GUI.DrawTextureWithTexCoords(new Rect(x-size/2,y-size/2,size,size),controlGlyphs,
+    new Rect(i%4*.25f,(3-i/4)*.25f,.25f,.25f));
+  GUI.matrix=matrix;
+ }
  void Hint(float x,float y,float w,string text,int size,Color color,bool center=false){
   if(Event.current.type!=EventType.Repaint)return;
-  var shadow=new Color(coal.r,coal.g,coal.b,color.a*.92f);
-  Text(x,y+1.8f,w,text,size,shadow,center);
-  Text(x-.9f,y+.7f,w,text,size,shadow,center);
-  Text(x+.9f,y+.7f,w,text,size,shadow,center);
-  Text(x,y,w,text,size,color,center);
+  if(fieldType==null)fieldType=new GUIStyle(GUIStyle.none){font=Resources.Load<Font>("BlackHanSans-Regular")};
+  fieldType.fontSize=size+2;
+  fieldType.alignment=center?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
+  var box=new Rect(x,y+2,w,size+15);
+  float edge=Mathf.Clamp(1.12f/UIScale,1,2);
+  var content=new GUIContent(text);
+  fieldType.normal.textColor=new Color(0,0,0,color.a);
+  for(int i=0;i<8;i++){
+   float a=i*Mathf.PI/4;
+   GUI.Label(new Rect(x+Mathf.Cos(a)*edge,box.y+Mathf.Sin(a)*edge,w,box.height),content,fieldType);
+  }
+  fieldType.normal.textColor=color;
+  GUI.Label(box,content,fieldType);
+ }
+ void ShotGuide(float y){
+  Icon(Glyph.Left,452,y,36);
+  Hint(474,y-17,123,"시계 방향",17,paper);
+  Hint(562,y-18,156,"아래로 당기기",19,lemon,true);
+  Icon(Glyph.Right,737,y,36);
+  Hint(759,y-17,135,"반시계 방향",17,paper);
+ }
+ void ShotNumbers(float x,float y,Ripcord shot,bool reverse){
+  string direction=Mathf.Abs(shot.Angle)<.5f?"직진":(shot.Angle<0?"왼쪽 ":"오른쪽 ")+Mathf.Abs(shot.Angle).ToString("0")+"°";
+  Icon(reverse?Glyph.Counter:Glyph.Clockwise,x-118,y,33);
+  Hint(x-98,y-18,204,direction,19,paper);
+  Hint(x+9,y-18,135,"파워 "+Mathf.RoundToInt(100*shot.Power)+"%",19,lemon,true);
+ }
+ void DashHint(Rotor r){
+  Icon(Glyph.Right,1094,627,36);
+  Hint(1119,609,148,r.cd>0?$"돌진  {r.cd:F1}초":"돌진 · 패링",18,paper);
+ }
+ // Same hit area for IMGUI and the raw shot/steering listeners on every aspect ratio.
+ Rect HomeArea=>new Rect(640+Screen.width/(2*UIScale)-154,360+Screen.height/(2*UIScale)-49,146,42);
+ bool matchMenu,matchOptions;
+ bool Frozen=>matchMenu&&link==null;
+ double frozenAt;
+ float savedSpeed,pausedSeconds;
+ void OpenMatchMenu(){
+  if(matchMenu)return;
+  matchMenu=true;
+  steering=user.rim=user.dash=user.special=false;
+  user.x=user.z=0;
+  if(stage==Stage.Aim&&!locked){
+   draggingShot=false;pull.Reset();dragPreview.Reset();
+  }
+  if(!Frozen)return;
+  frozenAt=Now;savedSpeed=Time.timeScale;Time.timeScale=0;
+  if(blueSpin)blueSpin.Stop();
+  if(goldSpin)goldSpin.Stop();
+ }
+ void CloseMatchMenu(){
+  if(matchOptions)SaveOptions();
+  if(Frozen){
+   double elapsed=Now-frozenAt;
+   pausedSeconds+=(float)elapsed;
+   if(stage==Stage.Aim)opened+=elapsed;
+   if(stage>=Stage.Result){
+    if(tallyStart==scoreFlash)tallyStart+=(float)elapsed;
+    reelStart+=(float)elapsed;scoreFlash+=(float)elapsed;
+   }
+   Time.timeScale=savedSpeed;
+  }
+  matchMenu=matchOptions=false;
+ }
+ void BackInMatch(){
+  if(matchOptions){SaveOptions();matchOptions=false;}
+  else CloseMatchMenu();
+ }
+ void EscapeMenu(){
+  if(matchMenu)BackInMatch();
+  else if(stage>Stage.Room)OpenMatchMenu();
+  else ReturnToMenu();
+ }
+ void MatchOverlay(){
+  float w=Screen.width/UIScale,h=Screen.height/UIScale;
+  Box(640-w/2,360-h/2,w,h,new Color(.015f,.025f,.05f,.66f));
+  GUI.BeginGroup(new Rect(400,140,480,440));
+  Soft(24,10,432,420,28,panel);
+  Text(65,43,350,matchOptions?"설정":Frozen?"일시정지":"경기 메뉴",32,paper,true);
+  if(!Frozen)Text(45,94,390,"온라인 경기는 계속 진행됩니다",16,lemon,true);
+  if(matchOptions){
+   SoundOptions(135);
+   if(Button(65,332,350,"돌아가기",true,52))BackInMatch();
+  }else{
+   if(Button(65,145,350,"계속하기",true,54))CloseMatchMenu();
+   if(Button(65,218,350,"설정",false,54))matchOptions=true;
+   if(Button(65,315,350,"메인 메뉴로 나가기",false,50))ReturnToMenu();
+  }
+  GUI.EndGroup();
+ }
+ void SoundOptions(float y){
+  volume=Slider("효과음",y,volume*100,0,100,"%")/100;
+  motion=Slider("카메라 흔들림",y+88,motion*100,0,100,"%")/100;
+ }
+ void SaveOptions(){
+   PlayerPrefs.SetFloat("flux.sound",volume);
+   PlayerPrefs.SetFloat("flux.shake",motion);
+   PlayerPrefs.Save();
+ }
+ void ReturnToMenu(){
+  if(stage==Stage.Options)SaveOptions();
+  Home();
+ }
+ void HomeLink(){
+  var rect=HomeArea;
+  bool hover=rect.Contains(Event.current.mousePosition);
+  Hint(rect.x,rect.y+3,rect.width,stage>Stage.Room?"Esc  |  경기 메뉴":"Esc  |  메인 메뉴",16,hover?lemon:Color.white,true);
+  if(Tap(rect))EscapeMenu();
  }
  void ControlRow(float y,string control,string action){
   Text(65,y+1,136,control,16,paper,true);
@@ -63,12 +180,13 @@ public partial class League {
   }
   float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
   GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2),Quaternion.identity,Vector3.one*scale);
-  if(tutorial){menuPage=-1;Lesson();return;}
+  if(matchMenu){MatchOverlay();return;}
+  if(tutorial){menuPage=-1;Lesson();if(tutorial)HomeLink();return;}
   if(stage<=Stage.Room){
    BeginMenu();
-   if(picking){MenuPart(0,-26);CourtMenu();EndMenu();return;}
+   if(picking){MenuPart(0,-26);CourtMenu();EndMenu();if(picking)HomeLink();return;}
    MenuPart(.04f,0,-18);
-   CareerBar();
+   if(stage==Stage.Menu)CareerBar();
    MenuPart(0,-36);
    if(stage!=Stage.Menu){
     Text(63,51,389,stage==Stage.Garage?"기어와 도색":stage==Stage.Options?"설정":"온라인 대전",36);
@@ -77,44 +195,40 @@ public partial class League {
    if(stage==Stage.Menu)MainNavigation();
    else if(stage==Stage.Garage)Garage();
    else if(stage==Stage.Options){
-    volume=Slider("효과음",173,volume*100,0,100,"%")/100;
-    motion=Slider("카메라 흔들림",261,motion*100,0,100,"%")/100;
+    SoundOptions(173);
     Text(65,335,370,"조작",21);
     ControlRow(378,"아래로 드래그","좌클릭 시계 / 우클릭 반시계");
     ControlRow(420,"좌클릭 유지","이동과 레일 주행");
     ControlRow(462,"우클릭","돌진과 패링");
     ControlRow(504,"스페이스","벽 반동 후 돌진");
-    ControlRow(546,"Esc","메뉴로 돌아가기");
+
    }else Room();
-   MenuPart(.13f,0,16);
-   if(stage!=Stage.Menu&&stage<=Stage.Room&&Button(65,619,350,"메뉴로 돌아가기")){
-    PlayerPrefs.SetFloat("flux.sound",volume);PlayerPrefs.SetFloat("flux.shake",motion);Home();
-   }
+
    MenuPart(.12f,0,20);
    if(preview&&!picking)Caption();
    EndMenu();
    if(preview&&!picking)InspectPart();
   }else{menuPage=-1;Battle(scale);}
+  if(stage!=Stage.Menu)HomeLink();
  }
  void Room(){
   if(link==null){
    Text(65,158,370,"친구 초대",22,paper);
    ControlMode(193);
-   Text(65,232,370,preferLaunchOnly?"모두 직접 슛하고 이후에는 조작할 수 없어요.":"발사 후 이동과 돌진, 패링을 사용할 수 있어요.",15,muted);
    if(Button(65,273,350,"방 만들기",true))Connect(true);
    Text(65,351,350,"코드로 참가",22);roomCode=Field(400,roomCode);
    if(Button(65,462,350,"참가하기",roomCode.Trim().Length>0)&&roomCode.Trim().Length>0)Connect(false);
-   Text(65,536,350,"2명은 맞대결, 3명부터는 개인전으로 진행됩니다.",16,muted);
+   Text(65,536,350,"2인 맞대결   /   3–6인 개인전",16,muted);
   }else{
    RosterPanel();
   }
  }
  void MatchScore(){
   if(stage==Stage.Aim)return;
-  if(practice){Text(565,18,150,"연습",17,paper,true);return;}
+  if(practice){Hint(565,18,150,"연습",17,paper,true);return;}
   Soft(513,14,254,47,23,panel);
   Text(521,15,52,left.ToString(),24,lemon,true);
-  Text(571,21,138,(launchOnly?"조작 불가  ·  ":"")+"라운드 "+round,16,paper,true);
+  Text(571,21,138,(launchOnly?"조작 불가  ·  R":"R")+round,16,paper,true);
   Text(707,15,52,right.ToString(),24,coral,true);
  }
  void DamageTag(Rotor r,Cue cue){
@@ -167,15 +281,7 @@ public partial class League {
  bool IsDraw=>free?roundWinner==0:roundWinner==2;
  bool IsWinner=>free?roundWinner==localSeat+1:roundWinner==(Guest?-1:1);
  Color OutcomeColor=>practice||IsDraw?paper:IsWinner?lemon:coral;
- void FloatingText(float x,float y,float w,string text,int size,Color color){
-  // Keep the stadium visible. Outline the letters themselves for bright decks.
-  float d=size>=60?3:1.6f;
-  for(int i=0;i<8;i++){
-   float a=i*Mathf.PI/4;
-   Text(x+Mathf.Cos(a)*d,y+Mathf.Sin(a)*d,w,text,size,coal,true);
-  }
-  Text(x,y,w,text,size,color,true);
- }
+ void FloatingText(float x,float y,float w,string text,int size,Color color)=>Hint(x,y,w,text,size,color,true);
  [System.NonSerialized] GUIStyle displayType,rewardType;
  int earnedPoints=>IsWinner&&!practice?(free?1:result!=null&&result.Contains("BURST")?2:1):0;
  float tallyStart=-1,lastTick,tallyAge;
@@ -302,20 +408,16 @@ public partial class League {
   if(stage==Stage.Count||stage==Stage.Aim)DrawShot();
   else if(stage==Stage.Fight){
    DamageTag(a,first);if(b)DamageTag(b,second);
-   if(launchOnly){
-    if(Button(1107,665,137,"Esc   메뉴",false,38))Home();
-    return;
-   }
+   if(launchOnly)return;
    DrawDestination(scale);DrawParry(scale);ArtHud(Guest?b:a);
    var mine=Guest?b:a;
    if(mine.Boosted||mine.riding){
-    Hint(435,594,410,mine.Boosted?"레일 강습":mine.RailReady?"우클릭으로 레일 강습":"레일 주행",20,lemon,true);
+    Icon(Glyph.Speed,575,611,36);
+    Hint(596,593,168,mine.Boosted?"레일 강습":mine.RailReady?"강습 가능":"레일 주행",20,lemon);
    }
-   if(Time.unscaledTime<shotFeedback&&Time.unscaledTime-bannerAt>.83f){
-    Hint(437,96,406,Readout(),18,lemon,true);
-   }
-   var cd=(Guest?b:a).cd;
-   Hint(1029,611,210,cd>0?"돌진    "+cd.ToString("0.0")+"초":"우클릭    돌진 · 패링",17,cd>0?muted:paper,true);
+   if(Time.unscaledTime<shotFeedback&&Time.unscaledTime-bannerAt>.83f)
+    ShotNumbers(640,113,pull,pull.MouseShot&&pull.Reverse);
+   DashHint(mine);
   }else{
    if(showReplay){
     if(reviewing){DamageTag(a,replayBlue);if(b)DamageTag(b,replayGold);}
@@ -325,12 +427,12 @@ public partial class League {
      FloatingText(455,35,370,"REPLAY    0.72×",22,paper);
      Soft(529,79,222*Mathf.Clamp01((elapsed-Lead)/(ReelDuration-Lead)),3,2,OutcomeColor);
     }
-    if(Button(1000,647,248,"스페이스   건너뛰기",false,43))SkipReplay();
+    if(Button(1030,605,218,"Space   건너뛰기",false,43))SkipReplay();
     return;
    }
    Results();
   }
-  if(Button(1107,665,137,"Esc   메뉴",false,38))Home();
+
  }
 }
 }

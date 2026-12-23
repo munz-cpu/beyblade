@@ -10,6 +10,7 @@ public partial class League {
   var mouse=Mouse.current;
   bool wasRim=user.rim;
   steering=stage==Stage.Fight && mouse!=null && mouse.leftButton.isPressed
+   && !HomeArea.Contains(UiPoint(mouse.position.ReadValue()))
    && Track.Pick(cam.ScreenPointToRay(mouse.position.ReadValue()),out destination,1.05f);
   user.rim=steering&&destination.magnitude>=Track.Entry(destination,rules.railEntry)-(wasRim?.38f:0);
   // Release removes the steering force without changing Rigidbody velocity.

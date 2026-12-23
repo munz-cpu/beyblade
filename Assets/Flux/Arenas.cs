@@ -33,7 +33,7 @@ public partial class League {
  void CourtMenu(){
   Soft(32,20,417,681,26,panel);
   Text(62,50,391,"경기장 선택",35);
-  Text(65,120,440,"온라인 대전에서는 방장이 선택합니다.",17,muted);
+
   for(int i=0;i<courts.Length;i++){
    float y=181+i*78;
    var hit=new Rect(65,y,352,68);
@@ -47,7 +47,7 @@ public partial class League {
   if(Button(65,535,352,"이 경기장 선택",true,54)){
    arena=choice;PlayerPrefs.SetInt(CourtKey,arena);SelectCourt(false);
   }
-  if(Button(65,610,352,"돌아가기"))SelectCourt(false);
+
   Hint(468,635,767,tactics[choice],18,paper,true);
  }
  void FieldView(int id,float seconds){
@@ -110,10 +110,16 @@ public partial class League {
   if(arena==0)return;
   string name=courts[arena];
   if(stage==Stage.Fight&&arena==3){
-   float t=Mathf.Repeat(fieldTime,rules.wavePeriod)/rules.wavePeriod;
-   name=t>=.75f?"충격파 발동":"충격파까지  "+((.75f-t)*rules.wavePeriod).ToString("0.0")+"초";
+   float t=Mathf.Repeat(fieldTime/rules.wavePeriod,1);
+   Icon(Glyph.Pulse,53,39,36);
+   Hint(80,21,190,t>=.75f?"충격파":"충격파 "+((.75f-t)*rules.wavePeriod).ToString("0.0")+"초",19,paper);
+   return;
   }
-  if(stage==Stage.Fight&&arena==2)name=Mathf.Cos(Mathf.PI*fieldTime/rules.flowPeriod)>0?"안쪽 시계 방향":"안쪽 반시계 방향";
+  if(stage==Stage.Fight&&arena==2){
+   Icon(Mathf.Cos(Mathf.PI*fieldTime/rules.flowPeriod)>0?Glyph.Clockwise:Glyph.Counter,53,39,34);
+   Hint(80,21,194,Mathf.Cos(Mathf.PI*fieldTime/rules.flowPeriod)>0?"안쪽 시계 방향":"안쪽 반시계 방향",18,paper);
+   return;
+  }
   Hint(41,22,175,name,17,colors[arena]);
  }
 }

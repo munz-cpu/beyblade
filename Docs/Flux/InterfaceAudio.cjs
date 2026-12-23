@@ -33,10 +33,10 @@ function render(name,at,duration,vol,...layers){
  d.forEach((v,i)=>d[i]=.88*v/peak);
  write(root+name+'.wav',d);layer(preview,d,at,1,vol);
 }
-const snap=raw('toggle_002'),tick=raw('tick_001'),metal=raw('impactMetal_medium_002');
+const tick=raw('tick_001');
 render('Press',.1,.088,.38,[raw('click_001'),0,1.24,.85],[tick,.013,.82,.44]);
-render('Unclip',.56,.19,.4,[snap,0,1.15,.72],[metal,.055,1.38,.44]);
-render('Latch',1.1,.23,.53,[battle('Hit0'),0,.85,.92],[snap,.042,1.29,.78],[raw('impactMetal_light_001'),.047,.91,.44]);
+layer(preview,battle('Unclip'),.56,1,.4);
+layer(preview,battle('Latch'),1.166,1,.53);
 // Racing start signal. Keep the original Unity resource IDs and clip gains.
 // Short ramps avoid clicks. The long signal ducks after its attack so the launch is audible.
 const startPreview=new Float32Array(hz*3.8);

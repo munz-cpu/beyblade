@@ -41,7 +41,7 @@ public partial class League {
  Cue replayBlue,replayGold;
  void Remember(Vector3 p,Sfx sound,Color tint,float power,bool blue=false){
   if(stage!=Stage.Fight&&!(showReplay&&Time.unscaledTime-reelStart<.1f))return;
-  highlights[fxHead]=new ReplayCue{time=stage==Stage.Fight?Time.unscaledTime:Back(0).time,
+  highlights[fxHead]=new ReplayCue{time=stage==Stage.Fight?Time.unscaledTime-pausedSeconds:Back(0).time,
    point=p,sound=sound,color=tint,power=power,left=blue};
   fxHead=(fxHead+1)%highlights.Length;
   fxCount=Mathf.Min(fxCount+1,highlights.Length);
@@ -113,7 +113,7 @@ public partial class League {
   replayCount=head=0;showReplay=secondBlast=false;
  }
  void RecordReplay(bool final){
-  float now=Time.unscaledTime;
+  float now=Time.unscaledTime-pausedSeconds;
   if(!final&&replayCount>0&&now-Back(0).time<.013f)return;
   tape[head]=new Sample{time=now,field=fieldTime,blue=new PoseSample(a),orange=b?new PoseSample(b):default};
   head=(head+1)%Capacity;replayCount=Mathf.Min(Capacity,replayCount+1);

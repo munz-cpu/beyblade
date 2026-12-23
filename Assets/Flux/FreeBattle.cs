@@ -262,7 +262,7 @@ public partial class League {
   if(link.Live&&Joined>=2&&seats[localSeat].joined){
    string label=link.host?"경기 시작":"준비";
    if(Button(65,514,350,user.ready?"준비 취소":label,true))user.ready=!user.ready;
-   if(link.host)Text(65,566,350,"모두 준비하면 시작합니다",15,muted);
+
   }else Text(65,518,350,"다른 참가자를 기다리는 중",17,muted);
  }
  void FreeHud(float scale){
@@ -284,14 +284,15 @@ public partial class League {
    }
    if(stage==Stage.Count||stage==Stage.Aim)DrawShot();
    else if(WatchingOut){
-    Hint(432,604,416,seats[localSeat].outcome==3?"발사 실격  ·  관전 중":"탈락  ·  관전 중",20,paper,true);
+    Icon(Glyph.Watch,588,622,35);
+    Hint(615,604,178,seats[localSeat].outcome==3?"발사 실격":"탈락",20,paper);
    }else if(!launchOnly){
     DrawDestination(scale);DrawParry(scale);ArtHud(Mine);
-    Text(982,601,270,Mine.cd>0?$"돌진   {Mine.cd:F1}초":"우클릭   돌진 · 패링",17,paper,true);
+    DashHint(Mine);
    }
   }
   
-  if(Button(1107,665,137,"Esc   메뉴",false,38))Home();
+
  }
 }
 }

@@ -143,6 +143,7 @@ public partial class League {
   }else if(stage!=Stage.Aim)lastBeat=4;
  }
  void LateUpdate(){
+  if(Frozen)return;
   CountdownAudio();
   if(free){RawShotEvents(stage==Stage.Aim&&!locked);DrawFree();return;}
   SpinSound(blueSpin,a,0);

@@ -1,0 +1,5 @@
+Turnstile_RX by strikingtwice
+https://freesound.org/people/strikingtwice/sounds/260208/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+https://cdn.freesound.org/previews/260/260208_171542-hq.mp3
+Edited, filtered, retimed and mixed with Kenney Impact Sounds for Unclip and Latch. See Docs/Flux/GearAudio.cjs.

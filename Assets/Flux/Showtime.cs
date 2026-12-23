@@ -69,12 +69,17 @@ public partial class League {
   }
  }
  void ArtHud(Rotor me){
-  Hint(44,615,274,"홍련 관통   "+(me.Ready?"스페이스":me.WindingUp?"발동 준비":me.Casting?(me.Striking?"돌진 중":"벽으로 이동"):Mathf.FloorToInt(me.charge*100)+"%"),19,me.Ready?lemon:paper);
+  string state=me.Ready?"SPACE":me.WindingUp?"준비":me.Casting?(me.Striking?"돌진":"반동"):Mathf.FloorToInt(me.charge*100)+"%";
+  Hint(45,614,143,"홍련 관통",19,paper);
+  Hint(195,614,109,state,19,me.Ready?lemon:paper,true);
   Soft(45,659,259,6,3,rule);
   float fill=me.WindingUp?Mathf.Clamp01(1-(me.art-Rotor.BankStart)/rules.strikeWindup):me.charge;
   Soft(45,659,259*fill,6,3,me.WindingUp?strikeColor:me.Ready?lemon:muted);
   var foe=free?Nearest(me):Guest?a:b;
-  if(foe&&foe.Ready){Hint(498,62,284,"상대 준비 완료    "+"홍련 관통",16,coral,true);}
+  if(foe&&foe.Ready){
+   Icon(Glyph.Alert,568,77,31);
+   Hint(590,59,146,"상대 스킬",17,coral);
+  }
   float t=Time.unscaledTime-bannerAt;
   if(t<0||t>.83f)return;
   if(parried&&bannerGrade==ParryGrade.Partial){

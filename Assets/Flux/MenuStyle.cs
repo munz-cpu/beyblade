@@ -50,9 +50,10 @@ public partial class League {
   m.m01=-.96f;GUI.matrix=saved*m;Box(291,0,26,82,lemon);
   GUI.matrix=saved;
  }
- bool Tap(Rect rect){
+ bool Tap(Rect rect,bool sound=true){
   if(!GUI.Button(rect,GUIContent.none,GUIStyle.none))return false;
-  Play(Sfx.Press,.38f);return true;
+  if(sound)Play(Sfx.Press,.38f);
+  return true;
  }
  bool Tab(float x,float y,float w,string name,bool selected,float height=40){
   var rect=new Rect(x,y,w,height);
@@ -149,26 +150,25 @@ public partial class League {
   Text(185,521,121,courts[arena],18,paper);
   Text(329,522,72,"변경",17,lemon,true);
   if(Tap(map))SelectCourt(true);
-  Text(66,570,408,string.IsNullOrEmpty(message)?preferLaunchOnly?"슛만 가능해요. 반대 회전 충돌 시 느린 쪽이 흡수해요.":ruleText:message,15,string.IsNullOrEmpty(message)?muted:coral);
+  if(!string.IsNullOrEmpty(message))Text(66,570,408,message,15,coral);
   MenuPart(.21f,0,18);
   if(Button(65,619,170,"슛 튜토리얼",false,44))WatchLesson();
   if(Button(247,619,170,"설정",false,44))stage=Stage.Options;
  }
 
  static readonly string[] difficulties={"쉬움","보통","어려움"};
- string ruleText=>rules.target+"점 선취     회전 정지 1점     버스트 2점";
  void Caption(){
   var visible=user.kit;
   if(stage==Stage.Garage)visible.Select(slot,selected);
   float center=640+(cam.WorldToScreenPoint(Vector3.right*(.53f*viewZoom)+Vector3.up*.49f).x-Screen.width*.5f)/Mathf.Min(Screen.width/1280f,Screen.height/720f);
   center=Mathf.Min(center,926);
-  if(stage==Stage.Garage&&!painting)Specs(center,selected);
-  else{
-   Text(center-240,545,480,rules.blades[visible.b].name.ToUpperInvariant(),36,paper,true);
-   Text(center-240,594,480,FluxRules.Tip.TypeLabel(rules.blades[visible.b].type)+" 블레이드",16,lemon,true);
-   Text(center-237,625,474,rules.locks[visible.r].name+" · "+FluxRules.Tip.TypeLabel(rules.locks[visible.r].type)+"   +   "+rules.tips[visible.t].name+"  ·  "+rules.tips[visible.t].TypeName,17,paper,true);
+  if(stage==Stage.Garage){
+   if(!painting&&!details)Specs(center,selected);
+   return;
   }
-  Text(center-237,664,474,"드래그로 회전     휠로 확대·축소",16,muted,true);
+  Text(center-240,568,480,rules.blades[visible.b].name.ToUpperInvariant(),34,paper,true);
+  Text(center-240,615,480,rules.locks[visible.r].name+"   /   "+rules.tips[visible.t].name,18,muted,true);
+
  }
 }
 }
