@@ -6,8 +6,11 @@ public partial class Rotor:MonoBehaviour {
  public FluxRules.Blade blade;
  public FluxRules.Lock ratchet;
  public FluxRules.Tip bit;
+ public int SpinSign {get;internal set;}=1;
  public float spin,stress,cd,lean,rail,phase;
  public int seat;
+ internal bool allowSpinTransfer;
+ int transferContacts;
  public bool burst,primary,riding;
  float orbitSign,coast,boostTime,grace;
  bool spent;
@@ -23,7 +26,7 @@ public partial class Rotor:MonoBehaviour {
   if(spin<32||burst||rules.blur<=0)return;
   var bladePart=model.GetChild(0);
   for(int i=1;i<=3;i++){
-   var rot=bladePart.rotation*Quaternion.Euler(0,-i*spin*.084f*rules.blur,0);
+   var rot=bladePart.rotation*Quaternion.Euler(0,-i*SpinSign*spin*.084f*rules.blur,0);
    var matrix=Matrix4x4.TRS(bladePart.position,rot,Vector3.one);
    for(int s=0;s<bladeMesh.subMeshCount;s++)
     Graphics.DrawMesh(bladeMesh,matrix,blurMaterial,0,cam,s,null,UnityEngine.Rendering.ShadowCastingMode.Off,false);
@@ -45,7 +48,8 @@ public partial class Rotor:MonoBehaviour {
  }
  public float Stability=>Mathf.Clamp01(1-lean/48);
  public void Setup(FluxRules f,Kit k,Vector3 p,PartsLibrary parts){
-  seat=-1;spin=stress=cd=lean=rail=phase=0;
+  allowSpinTransfer=false;transferContacts=0;
+  SpinSign=1;seat=-1;spin=stress=cd=lean=rail=phase=0;
   hitTime=-1;burst=primary=riding=assisted=spent=false;coast=boostTime=grace=0;
   Freeze();finishVelocity=Vector3.zero;
   transform.SetPositionAndRotation(p,Quaternion.identity);
@@ -75,11 +79,12 @@ public partial class Rotor:MonoBehaviour {
   launched=Time.time;primary=side==1;body.isKinematic=false;
   // Sphere sweeps ignore spin, avoiding speculative contacts far outside the blade.
   body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+  SpinSign=u.mouseShot&&u.reverseSpin?-1:1;
   spin=(90+u.power*48)/Mathf.Sqrt(inertia/.34f);
   lean=u.tilt;phase=side;
   float launchScale=u.mouseShot?Mathf.Lerp(.08f,1.25f,u.power):.39f+u.power*.49f;
   body.linearVelocity=Quaternion.Euler(0,u.aim,0)*Vector3.forward*side*bit.speed*launchScale*Mathf.Cos(u.tilt*Mathf.Deg2Rad);
-  body.angularVelocity=Vector3.up*spin;
+  body.angularVelocity=Vector3.up*(SpinSign*spin);
  }
  public static Vector3 Assist(Vector3 input,Vector3 offset,float maxDegrees){
   if(maxDegrees<=0||offset.sqrMagnitude<.001f)return input;
@@ -88,7 +93,8 @@ public partial class Rotor:MonoBehaviour {
   float correction=Mathf.Min(maxDegrees,angle*.55f)*Mathf.InverseLerp(20,11,angle);
   return Vector3.RotateTowards(input,offset.normalized,correction*Mathf.Deg2Rad,0);
  }
- public void Step(Command u,float dt,Rotor target=null,float? approach=null){
+ public void Step(Command u,float dt,Rotor target=null,float? approach=null,bool allowRail=true){
+  transferContacts=0;
   if(spent){spent=false;boostTime=0;}
   boostTime-=dt;grace-=dt;
   cd=Mathf.Max(0,cd-dt);
@@ -108,10 +114,10 @@ public partial class Rotor:MonoBehaviour {
   // At low angular velocity the tilted shell starts dragging on the floor.
   float wobble=Mathf.InverseLerp(42,22,spin);
   spin=Mathf.Max(0,spin-rules.wobbleDrain*wobble*dt);
-  body.angularVelocity=Vector3.up*spin;
+  body.angularVelocity=Vector3.up*(SpinSign*spin);
   float tiltTarget=Mathf.Lerp(2,43,Mathf.InverseLerp(52,5,spin))+speed*(.18f+ratchet.center);
   lean=Mathf.MoveTowards(lean,tiltTarget,dt*(lean>tiltTarget?(ratchet.type==FluxRules.PartType.Balance?32:18):12));
-  phase+=dt*(4+lean*.22f);
+  phase+=SpinSign*dt*(4+lean*.22f);
   Vector3 tangent=Vector3.Cross(Vector3.up,V);
   Vector3 a=Track.Downhill(P,rules.slope)-V*bit.grip+tangent*(bit.curve+Mathf.Sin(phase)*lean*.014f);
   // Apply the same bounded steering and lateral braking to humans and AI.
@@ -154,7 +160,7 @@ public partial class Rotor:MonoBehaviour {
   }
   if(Casting){body.linearVelocity=Vector3.ClampMagnitude(V,rules.railDash*1.16f);return;}
   if(Boosted)body.AddForce(-V*.22f,ForceMode.Acceleration);
-  else if(!FollowRail(u,dt))body.AddForce(a,ForceMode.Acceleration);
+  else if(!allowRail||!FollowRail(u,dt))body.AddForce(a,ForceMode.Acceleration);
   body.linearVelocity=Vector3.ClampMagnitude(V,Boosted?rules.railDash:23);
  }
  // Capture tangential motion on entry. Holding the outer band sustains the orbit.
@@ -195,9 +201,32 @@ public partial class Rotor:MonoBehaviour {
   body.linearVelocity=(next-P)/dt;
   return true;
  }
+ // Run before either collision callback applies its own impact losses.
+ // Bit zero is the single duel opponent. Free-for-all seats use bits 1..6.
+ void ShareSpin(Rotor other){
+  if(!other.allowSpinTransfer||other.body.isKinematic||SpinSign==other.SpinSign||
+     burst||other.burst||spin<=StopSpin||other.spin<=StopSpin)return;
+  int bitMask=1<<(other.seat+1);
+  if((transferContacts&bitMask)!=0)return;
+  transferContacts|=bitMask;
+  other.transferContacts|=1<<(seat+1);
+
+  // Equal and opposite changes in spin magnitude weighted by inertia.
+  var fast=spin>other.spin?this:other;
+  var slow=fast==this?other:this;
+  float gap=fast.spin-slow.spin;
+  float gain=gap*Mathf.Clamp01(rules.spinEqualization)*fast.inertia/(fast.inertia+slow.inertia);
+  gain=Mathf.Min(gain,slow.body.maxAngularVelocity-slow.spin);
+  if(gain<=0)return;
+  fast.spin-=gain*slow.inertia/fast.inertia;
+  slow.spin+=gain;
+  fast.body.angularVelocity=Vector3.up*(fast.SpinSign*fast.spin);
+  slow.body.angularVelocity=Vector3.up*(slow.SpinSign*slow.spin);
+ }
  void OnCollisionEnter(Collision c){
   if(body.isKinematic||CatchWall(c))return;
   Rotor other=c.gameObject.GetComponent<Rotor>();
+  if(allowSpinTransfer&&other)ShareSpin(other);
   if(!Boosted&&Time.time-hitTime<.055f&&!(other&&(guard>0||other.guard>0)))return;
   if(Boosted)spent=true;
   hitTime=Time.time;
@@ -225,7 +254,12 @@ public partial class Rotor:MonoBehaviour {
   float wear=other.ratchet.type==FluxRules.PartType.Attack?1+.25f*hard:1;
   DamageLocks(shock*wear);
   lean=Mathf.Min(48,lean+shock*(blade.type==FluxRules.PartType.Balance?.46f:.8f));
-  spin=Mathf.Max(0,spin-shock*rules.hitDrain*(blade.type==FluxRules.PartType.Stamina?.66f:1));
+  float gain=CounterSpin(Timing,SpinSign,other.SpinSign,consumed,rules.perfectSpinGain,rules.partialSpinGain);
+  if(gain>0&&!burst){
+   // Replace this impact's spin loss, without changing recoil or lock damage.
+   spin=Mathf.Max(spin,Mathf.Min(body.maxAngularVelocity,spin+gain));
+   body.angularVelocity=Vector3.up*(SpinSign*spin);
+  }else spin=Mathf.Max(0,spin-shock*rules.hitDrain*(blade.type==FluxRules.PartType.Stamina?.66f:1));
   float push=other.blade.type==FluxRules.PartType.Attack?1+.38f*hard:1;
   return shock*rules.impulseScale*push*(blade.type==FluxRules.PartType.Defense?.68f:1);
  }

@@ -87,8 +87,8 @@ Parts는 768개 조합의 메시를 검사한다. Finishes는 4점에서 종료 
 
 플레이 모드의 메인 메뉴에서 unity cmd script eval --file Docs/Flux/Drivers.cs 로 같은 블레이드와 래칫의 드라이버별 물리 응답을 비교한다.
 
-### 관전
-메인 메뉴의 관전 버튼으로 장착한 팽이(AI 1)와 무작위 상대(AI 2)의 경기를 본다. 선택한 AI 난이도는 양쪽에 동일하게 적용한다. 두 AI는 이동만 조작하며 돌진, 패링, 홍련 관통을 사용하지 않는다. 발사는 자동이며 리플레이 종료 2초 뒤 다음 라운드가 시작된다. 관전 경기는 XP를 지급하지 않는다. Esc로 메뉴에 복귀한다.
+### 조작 불가
+AI 대전 시작 전 또는 온라인 방 생성 전에 ‘조작 가능’과 ‘조작 불가’를 고른다. 멀티에서는 방장이 정한 규칙을 모든 참가자에게 적용하고 로비에 표시한다. ‘조작 불가’에서는 매 라운드 2초 안에 직접 발사하며 이후 AI를 포함한 모든 팽이의 이동 입력, 돌진, 패링, 스킬을 차단한다. 물리, 장비 특성, 경기장 효과, 점수, XP와 다음 라운드 준비는 일반 대전과 같다. 연습은 조작 가능으로 고정한다. Watch.cs는 AI전과 2인 및 6인 호스트 판정을 로컬로 검증한다.
 
 ### Relay 개인전 검사
 
@@ -101,3 +101,20 @@ Unity 플레이 모드의 메인 메뉴에서 각 테스트를 개별 실행한�
 - Docs/Flux/SixMatchIPC.cs — 로컬 6인 로비부터 결과까지 검사
 - Docs/Flux/SixRelay.cs — 실제 Relay 연결과 게스트 이탈 검사
 - Docs/Flux/SixMatch.cs — 실제 Relay 호스트와 자동 게스트 5개로 로비, 발사, 전투, P6 승리 전달 검사. 승패는 테스트에서 회전 정지를 강제한다.
+결과 화면은 리플레이 종료 후 획득 점수와 경험치를 순서대로 올린다. 숫자 변화에 Menu 소리를 최소 79ms 간격으로 재생하고 XP 합계 도달 시 Fit 소리를 낸다. ResultMotion.cs로 승패 및 무승부의 회전, XP 표시와 소리 호출 횟수를 확인한다.
+
+### 발사 방향과 결과 서체
+발사 중 좌클릭 드래그는 위에서 볼 때 시계, 우클릭 드래그는 반시계로 회전한다. 키보드 기본은 시계 방향이다. Docs/Flux/SpinDirection.cs로 양쪽 마우스 입력, Rigidbody 각속도, 패킷 왕복을 확인한다.
+
+결과용 원본 TTF는 Assets/Flux/Resources에 수정 없이 포함하며 각 OFL.txt에 SIL OFL 1.1 전문과 저작권을 보관한다.
+- [Russo One](https://github.com/google/fonts/tree/main/ofl/russoone) — Jovanny Lemonad. 영문 제목과 숫자.
+- [Black Han Sans](https://github.com/google/fonts/tree/main/ofl/blackhansans) — The Black Han Sans Project Authors. 한글 보상 항목.
+완벽 패링의 주변 암부는 슬로우모션과 함께 사라진다. League 설정의 Perfect Edge Shade 기본값은 0.29이며 0으로 끌 수 있다. Docs/Flux/ParryShade.cs로 부분 및 완벽 패링 연출을 점검한다.
+반대 회전 패링은 방어자의 회전 방향을 유지하고 완벽 성공 시 +12 rad/s, 부분 성공 시 +5 rad/s를 적용한다. League 설정의 Perfect Spin Gain과 Partial Spin Gain으로 조절한다. Counter.cs는 플레이 모드 메인 메뉴에서 양쪽 회전 조합을 검사한다.
+
+- 조작 불가에서 반대 회전끼리 충돌할 때만 느린 쪽에 회전력을 전달한다. 호스트가 팽이 쌍마다 한 번씩 관성 모멘트에 따라 속도 차이의 36%를 줄이고 일반 충돌 손실을 적용한다. FluxRules.spinEqualization으로 조정한다. Docs/Flux/SpinTransfer.cs는 플레이 모드 메인 메뉴에서 회전 방향과 속도, 모드에 따른 충돌 결과를 검증한다.
+- 조작 불가에서는 AI전과 2~6인전 모두 외곽 레일 자동 진입, 궤도 보정, 레일 가속을 끈다. 경사와 마찰, 벽 충돌, 맵 효과는 유지한다. 조작 가능과 연습은 기존 레일을 사용한다. Docs/Flux/RailModes.cs에서 두 모드의 진입을 비교한다.
+- 팽이끼리의 일반 충돌은 세기와 무관하게 실제 배틀 녹음 Heavy1과 Heavy0을 교대로 사용한다. 충격량과 충돌 간격으로 음량을 조절하며 리플레이에도 같은 클립을 기록한다. Docs/Flux/ContactPreview.wav는 약한 순서부터 네 단계의 음량 예시다.
+
+- 버튼, 탭, 도색은 Press를 사용한다. 실제 부품 교체 시 Unclip과 조립 완료 시 Latch를 재생한다. 보상 숫자는 기존 Menu와 Fit을 유지한다. 3·2·1과 발사 신호는 Three, Two, One, ShootBell로 구분하며 게스트도 표시된 시간에 맞춰 재생한다.
+- 추가 음원은 Kenney [Interface Sounds](https://kenney.nl/assets/interface-sounds)와 [Impact Sounds](https://kenney.nl/assets/impact-sounds), Sadiquecat 배틀 녹음을 자르고 속도·음량을 조절해 겹친 CC0 편집본이다. Assets/Flux/SoundSources의 interface-sounds.txt, impact-sounds.txt, Battle794834.txt 참조. Unity 에디터에서 Docs/Flux/DecodeUI.cs 실행 후 node Docs/Flux/InterfaceAudio.cjs로 재생성한다. 미리듣기는 Docs/Flux/InterfacePreview.wav, 플레이 모드 검사는 Docs/Flux/InterfaceCheck.cs.

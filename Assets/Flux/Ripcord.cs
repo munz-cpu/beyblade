@@ -82,9 +82,10 @@ public sealed class Ripcord {
  }
  public Vector2 Drag {get;private set;}
  public bool MouseShot=>Drag.y>0;
- public bool SetDrag(Vector2 drag,float seconds){
+ public bool Reverse {get;private set;}
+ public bool SetDrag(Vector2 drag,float seconds,bool reverse=false){
   if(!(drag.y>=.05f&&drag.y<=1.1f&&Mathf.Abs(drag.x)<=4&&seconds>=0&&seconds<=Window))return false;
-  Reset();Drag=drag;Seconds=seconds;
+  Reset();Reverse=reverse;Drag=drag;Seconds=seconds;
   Angle=Mathf.Clamp(Mathf.Atan2(-drag.x,drag.y)*Mathf.Rad2Deg,-56,56);
   float length=drag.magnitude;
   float distance=Mathf.Clamp01(length/.32f);
@@ -96,11 +97,11 @@ public sealed class Ripcord {
  public static bool Decode(Packet p,out Ripcord shot){
   if(p.drag==Vector2.zero)return Decode(p.stroke,p.duration,out shot);
   shot=new Ripcord();
-  return string.IsNullOrEmpty(p.stroke)&&shot.SetDrag(p.drag,p.duration);
+  return string.IsNullOrEmpty(p.stroke)&&shot.SetDrag(p.drag,p.duration,p.input.reverseSpin);
  }
  public void Apply(ref Command cmd,bool guest){
   cmd.aim=guest?-Angle:Angle;
-  cmd.mouseShot=MouseShot;cmd.power=Power;cmd.tilt=3+Mathf.Abs(Angle)*.24f;
+  cmd.mouseShot=MouseShot;cmd.reverseSpin=MouseShot&&Reverse;cmd.power=Power;cmd.tilt=3+Mathf.Abs(Angle)*.24f;
  }
  public static bool Decode(string path,float seconds,out Ripcord shot){
   shot=null;

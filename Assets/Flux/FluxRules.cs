@@ -58,8 +58,12 @@ public class FluxRules : ScriptableObject {
  [Min(.05f)] public float parryWindow=.24f;
  [Range(5,55)] public float parryCone=30;
  [Range(.1f,.5f)] public float perfectSlowSeconds=.29f;
+ [Range(0,.55f)] public float perfectEdgeShade=.29f;
  [Range(.02f,.24f)] public float perfectWindow=.09f;
  [Min(.3f)] public float parryWarning=.72f;
+ [Range(0,30)] public float perfectSpinGain=12;
+ [Range(0,30)] public float partialSpinGain=5;
+ [Range(0,1)] public float spinEqualization=.36f;
 
  [Header("Arenas")]
  [Range(5,20)] public float bumperKick=14;
@@ -88,7 +92,7 @@ public class FluxRules : ScriptableObject {
  public bool Valid=>b>=0&&b<12&&r>=0&&r<8&&t>=0&&t<8&&bladePaint.Valid&&lockPaint.Valid&&bitPaint.Valid;
 }
 [System.Serializable] public struct Command {
- public Kit kit; public float aim,tilt,power,x,z,dashX,dashZ; public bool ready,dash,rim,special,mouseShot;
+ public Kit kit; public float aim,tilt,power,x,z,dashX,dashZ; public bool ready,dash,rim,special,mouseShot,reverseSpin;
  public Vector3 Move=>Vector3.ClampMagnitude(new Vector3(x,0,z),1);
 }
 }

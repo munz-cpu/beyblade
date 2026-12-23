@@ -202,7 +202,7 @@ public partial class League {
   float wobble=9*Mathf.Sin(12*u)*Mathf.Sin(Mathf.PI*u);
   var lean=Quaternion.AngleAxis((pose.p.x<0?1:-1)*(64*fall+wobble),Vector3.forward);
   p.y=Track.Height(p)+.55f*fall;
-  r.model.SetPositionAndRotation(p,lean*pose.q*Quaternion.AngleAxis(turn*Mathf.Rad2Deg,Vector3.up));
+  r.model.SetPositionAndRotation(p,lean*pose.q*Quaternion.AngleAxis(r.SpinSign*turn*Mathf.Rad2Deg,Vector3.up));
  }
  void PlaceEnding(Rotor r,PoseSample pose,float after){
   var root=r.model;

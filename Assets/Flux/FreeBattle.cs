@@ -82,6 +82,7 @@ public partial class League {
    seatAudio[i]=top.GetComponent<AudioSource>();
    if(seatAudio[i])seatAudio[i].clip=blueSpin.clip;
    top.Setup(rules,seats[i].kit,start,library);
+   top.allowSpinTransfer=launchOnly&&!Guest;
    top.impact=Hit;top.seat=i;
   }
   a=fighters[0];b=Nearest(a);
@@ -135,6 +136,7 @@ public partial class League {
   commands[0]=user;
   for(int i=0;i<N;i++)if(ActiveSeat(i)){
    var r=fighters[i];var other=Nearest(r);
+   if(launchOnly)commands[i]=default;
    if(commands[i].dash){
     float dot=-1;
     for(int j=0;j<N;j++)if(j!=i&&ActiveSeat(j)){
@@ -146,7 +148,7 @@ public partial class League {
   }
   if(arena!=0)fieldTime+=Time.fixedDeltaTime;
   for(int i=0;i<N;i++)if(ActiveSeat(i)){
-   fighters[i].Step(commands[i],Time.fixedDeltaTime,opponents[i],approach[i]);
+   fighters[i].Step(commands[i],Time.fixedDeltaTime,opponents[i],approach[i],allowRail:!launchOnly);
    commands[i].dash=commands[i].special=false;
    if(arena!=0)Affect(fighters[i],ref waves[i]);
   }
@@ -243,7 +245,7 @@ public partial class League {
   if(link.code==null){Text(65,171,350,"Relay 연결 중…");return;}
   Text(65,151,220,link.code,30,lemon);
   if(Button(282,152,133,"코드 복사",false,40))GUIUtility.systemCopyBuffer=link.code;
-  Text(65,208,350,$"{Joined} / 6     {courts[arena]}     3인 이상 개인전",16,muted);
+  Text(65,208,350,$"{Joined} / 6     {courts[arena]}     {(launchOnly?"조작 불가":"조작 가능")}",17,lemon);
   for(int i=0;i<N;i++){
    float y=249+i*42;var s=seats[i];
    if(s.joined)Soft(65,y-2,350,36,10,surface);
@@ -281,7 +283,7 @@ public partial class League {
    else if(WatchingOut){
     Box(432,601,416,47,panel);
     Text(432,604,416,seats[localSeat].outcome==3?"발사 실격  ·  관전 중":"탈락  ·  관전 중",20,paper,true);
-   }else{
+   }else if(!launchOnly){
     DrawDestination(scale);DrawParry(scale);ArtHud(Mine);
     Text(982,601,270,Mine.cd>0?$"돌진   {Mine.cd:F1}초":"우클릭   돌진 · 패링",17,paper,true);
    }

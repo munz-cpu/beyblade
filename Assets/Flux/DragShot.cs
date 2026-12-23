@@ -4,7 +4,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace Flux {
 public partial class League {
- bool draggingShot,keyLesson,restoreMerging;
+ bool reverseDrag,draggingShot,keyLesson,restoreMerging;
  Mouse shotMouse;
  // The first down and move can otherwise be merged into one cursor position.
  void RawShotEvents(bool active){
@@ -24,10 +24,18 @@ public partial class League {
 
  void ListenMouse(Mouse mouse,InputEventPtr e){
   if(tutorial&&keyLesson||draggingShot&&shotMouse!=mouse)return;
-  if(!mouse.leftButton.ReadValueFromEvent(e,out float down))return;
+  if(!draggingShot){
+   bool Pressed(UnityEngine.InputSystem.Controls.ButtonControl button)=>
+    !button.isPressed&&button.ReadValueFromEvent(e,out float value)&&value>=.5f;
+   if(Pressed(mouse.leftButton))reverseDrag=false;
+   else if(Pressed(mouse.rightButton))reverseDrag=true;
+   else return;
+  }
+  var button=reverseDrag?mouse.rightButton:mouse.leftButton;
+  if(!button.ReadValueFromEvent(e,out float down))return;
   if(!mouse.position.ReadValueFromEvent(e,out Vector2 pixel))pixel=mouse.position.ReadValue();
   if(!draggingShot){
-   if(down<.5f||mouse.leftButton.isPressed)return;
+
    var local=UiPoint(pixel);
    if(tutorial&&!new Rect(140,143,1000,400).Contains(local))return;
    if(!tutorial&&new Rect(1107,665,137,38).Contains(local))return;
@@ -39,7 +47,7 @@ public partial class League {
  }
  void ReleaseMouse(double time){
   draggingShot=false;
-  if(pull.SetDrag(PullVector,Mathf.Min(Ripcord.Window,(float)(time-dragStart))))CommitShot();
+  if(pull.SetDrag(PullVector,Mathf.Min(Ripcord.Window,(float)(time-dragStart)),reverseDrag))CommitShot();
  }
  void DrawPull(Vector2 from,Vector2 to){
   var delta=to-from;
@@ -74,7 +82,7 @@ public partial class League {
   float x=tutorial?730:440,y=tutorial?320:575;
   Box(x,y,400,78,panel);
   string angle=dragPreview.Angle==0?"직진":(dragPreview.Angle>0?"오른쪽 ":"왼쪽 ")+Mathf.Abs(dragPreview.Angle).ToString("0")+"°";
-  Text(x+20,y+9,360,dragPreview.Complete?angle+"     "+dragPreview.Power.ToString("P0")+"     놓아서 발사":"아래로 더 당기세요",20,paper,true);
+  Text(x+20,y+9,360,dragPreview.Complete?angle+"     "+dragPreview.Power.ToString("P0")+(reverseDrag?"    반시계":"    시계"):"아래로 더 당기세요",20,paper,true);
   Box(x+18,y+56,364,7,rule);
   Box(x+18,y+56,364*dragPreview.Power,7,lemon);
  }
@@ -101,13 +109,13 @@ public partial class League {
     DrawPull(new Vector2(640,353),new Vector2(640,380+26*Mathf.Repeat((float)(Now-opened)*2,1)));
    }
   }
-  if(spectating){Text(385,586,510,"AI 대 AI    ·    자동 발사    ·    스킬 없음",19,paper,true);return;}
+  if(launchOnly&&stage==Stage.Count)Text(385,562,510,"조작 불가   ·   직접 슛한 뒤 경기를 지켜보세요",18,paper,true);
   if(draggingShot){DrawMouseShot();return;}
   if(!count){
    Box(522,16,236,51,panel);
    Text(522,22,236,locked?"상대 대기 중":Remaining.ToString("0.00")+"초",22,lemon,true);
   }
-  string hint=locked?Readout():pull.Path.Length>0?"2키부터 발사 · 4키로 최대 출력":"왼쪽 버튼으로 아래로 당긴 뒤 놓으세요";
+  string hint=locked?Readout():pull.Path.Length>0?"2키부터 발사 · 4키로 최대 출력":"아래로 당기기   ·   좌클릭 시계 / 우클릭 반시계";
   Box(393,615,494,60,panel);
   Text(393,627,494,hint,19,paper,true);
   if(count)Text(29,645,273,"키보드 슛도 가능해요",17,muted);
@@ -121,9 +129,10 @@ public partial class League {
    Line(start.x,start.y,end.x,end.y,4,muted);
    DrawPull(start,start+(start-end)*.29f);
    Box(end.x-18,end.y-14,36,53,paper);
-   Box(end.x-15,end.y-11,14,21,t<.55f?lemon:muted);
-   Box(end.x+1,end.y-11,14,21,rule);
-   Text(670,224,408,"왼쪽 버튼으로 당기고 놓기",24,paper);
+   bool reverse=Mathf.Repeat(Time.unscaledTime*.51f,2)>=1;
+   Box(end.x-15,end.y-11,14,21,!reverse&&t<.55f?lemon:muted);
+   Box(end.x+1,end.y-11,14,21,reverse&&t<.55f?lemon:muted);
+   Text(670,224,408,"좌클릭 시계 방향  /  우클릭 반시계 방향",21,paper);
    Text(670,285,425,"길고 빠르게 내릴수록 강해집니다.",18,muted);
    Text(670,324,425,"오른쪽 아래로 당기면 왼쪽 위로 나갑니다.",18,muted);
    Text(670,396,440,pull.MouseShot?Readout():"여기서 직접 드래그해 보세요",20,lemon);

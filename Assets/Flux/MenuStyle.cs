@@ -50,7 +50,7 @@ public partial class League {
  }
  bool Tap(Rect rect){
   if(!GUI.Button(rect,GUIContent.none,GUIStyle.none))return false;
-  Play(Sfx.Menu,.19f);return true;
+  Play(Sfx.Press,.38f);return true;
  }
  bool Tab(float x,float y,float w,string name,bool selected,float height=40){
   var rect=new Rect(x,y,w,height);
@@ -92,24 +92,29 @@ public partial class League {
   Chevron(382+t*5,cy,ink);
   return Tap(rect);
  }
+ void ControlMode(float y){
+  Text(66,y,111,"대전 방식",17,muted);
+  if(Tab(178,y,113,"조작 가능",!preferLaunchOnly,38))preferLaunchOnly=false;
+  if(Tab(291,y,127,"조작 불가",preferLaunchOnly,38))preferLaunchOnly=true;
+ }
  void MainNavigation(){
   Wordmark();
   Text(66,179,116,"AI 난이도",17,muted);
   for(int i=0;i<3;i++)if(Tab(178+i*80,176,80,difficulties[i],level==i,38))level=i;
-  if(Route(232,"AI 대전 시작",0))Begin(false);
-  if(Route(302,"온라인 대전",1)){stage=Stage.Room;message="";}
-  if(Button(65,372,170,"연습 경기",false,47))Begin(true);
-  if(Button(247,372,170,"관전 · 스킬 없음",false,47)){spectating=true;Begin(false);}
-  if(Route(431,"기어와 도색",2))Workshop();
-  var map=new Rect(65,506,352,49);
+  ControlMode(220);
+  if(Route(267,"AI 대전 시작",0)){launchOnly=preferLaunchOnly;Begin(false);}
+  if(Route(332,"온라인 대전",1)){stage=Stage.Room;message="";}
+  if(Button(65,397,352,"연습 경기",false,44))Begin(true);
+  if(Route(449,"기어와 도색",2))Workshop();
+  var map=new Rect(65,514,352,49);
   float t=Highlight(map);
-  Soft(65,506,352,49,14,Color.Lerp(coal,surface,t));
-  Soft(77,522,15,15,8,colors[arena]);
-  Text(104,514,96,"경기장",17,muted);
-  Text(185,513,121,courts[arena],18,paper);
-  Text(329,514,72,"변경",17,lemon,true);
+  Soft(65,514,352,49,14,Color.Lerp(coal,surface,t));
+  Soft(77,530,15,15,8,colors[arena]);
+  Text(104,522,96,"경기장",17,muted);
+  Text(185,521,121,courts[arena],18,paper);
+  Text(329,522,72,"변경",17,lemon,true);
   if(Tap(map))SelectCourt(true);
-  Text(66,563,408,string.IsNullOrEmpty(message)?ruleText:message,15,string.IsNullOrEmpty(message)?muted:coral);
+  Text(66,570,408,string.IsNullOrEmpty(message)?preferLaunchOnly?"슛만 가능해요. 반대 회전 충돌 시 느린 쪽이 흡수해요.":ruleText:message,15,string.IsNullOrEmpty(message)?muted:coral);
   if(Button(65,619,170,"슛 튜토리얼",false,44))WatchLesson();
   if(Button(247,619,170,"설정",false,44))stage=Stage.Options;
  }

@@ -20,10 +20,13 @@ try{
   if(i!=1)Call("SkipReplay");
   await System.Threading.Tasks.Task.Delay(i==1?1650:700);
   var q=winner.model.rotation;
+  await System.Threading.Tasks.Task.Delay(180);
+  float motion=Quaternion.Angle(q,winner.model.rotation);
+  await System.Threading.Tasks.Task.Delay(1400);
   ScreenCapture.CaptureScreenshot("Docs/Flux/"+new[]{"NewResult","Defeat","Draw"}[i]+".png");
   await System.Threading.Tasks.Task.Delay(180);
-  float angle=Quaternion.Angle(q,winner.model.rotation);
-  log+=$"{Get("roundWinner")} xp {Get("gained")} angle {angle:F1} replay {Get("showReplay")} ";
+  float angle=motion;
+  log+=$"{Get("roundWinner")} xp {Get("gained")} count {Get("shownXP")} sounds {Get("tallySounds")} angle {angle:F1} replay {Get("showReplay")} ";
   if(i<2&&angle<.02f)throw new System.Exception("frozen");
   Call("Home","");
  }

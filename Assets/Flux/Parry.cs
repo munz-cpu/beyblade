@@ -8,6 +8,12 @@ public partial class Rotor {
  ParryGrade Timing=>guard<=0?ParryGrade.None:
   rules.parryWindow-guard+Time.fixedDeltaTime<=rules.perfectWindow+.0001f?ParryGrade.Perfect:ParryGrade.Partial;
 
+ // Only the defender earns spin, once per guard even on simultaneous contacts.
+ static float CounterSpin(ParryGrade grade,int sign,int otherSign,bool used,float perfect,float partial){
+  if(used||sign==otherSign)return 0;
+  return grade==ParryGrade.Perfect?perfect:grade==ParryGrade.Partial?partial:0;
+ }
+
  // Keep guard intact until both contact callbacks have read the same result.
  bool Redirect(Rotor foe,Vector3 normal,float speed){
   var mine=Timing;

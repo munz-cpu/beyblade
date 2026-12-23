@@ -33,11 +33,11 @@ public partial class League {
    if(i==equipped&&i!=selected)Soft(x+7,y+7,6,6,3,lemon);
    Text(x,y+1,113,PartName(slot,i),17,i==selected?coal:lockedPart?muted:paper,true);
    Text(x,y+24,113,lockedPart?"LV "+need+" 잠금":PartTypeName(i),14,i==selected?coal:lockedPart?muted:paper,true);
-   if(GUI.Button(new Rect(x,y,113,51),GUIContent.none,GUIStyle.none)&&swap<=0){
+   if(swap<=0&&Tap(new Rect(x,y,113,51))){
     selected=i;
     var kit=user.kit;kit.Select(slot,i);RestorePaint(ref kit,slot);
-    if(lockedPart||i==equipped){library.Fit(display,kit,rules);Play(Sfx.Menu,.2f);}
-    else{pending=kit;swap=1;replaced=false;Play(Sfx.Fit,.32f);}
+    if(lockedPart||i==equipped){library.Fit(display,kit,rules);}
+    else{pending=kit;swap=1;replaced=false;Play(Sfx.Unclip,.4f);}
    }
   }
   Soft(64,479,354,124,16,panel);
@@ -77,7 +77,7 @@ public partial class League {
    if(current==i)Soft(x-2,y,29,29,15,lemon);
    Soft(x,y+2,25,25,13,i==0?panel:PaintJob.Palette[i]);
    if(i==0)Text(x,y,25,"원",13,Color.white,true);
-   if(GUI.Button(new Rect(x,y,25,29),GUIContent.none,GUIStyle.none))return i;
+   if(Tap(new Rect(x,y,25,29)))return i;
   }
   return current;
  }
@@ -87,7 +87,7 @@ public partial class League {
    var rect=new Rect(64+i*w,y,w-4,34);
    Soft(rect.x,y,rect.width,34,10,i==current?lemon:surface);
    Text(rect.x,y+1,rect.width,names[i],15,i==current?coal:paper,true);
-   if(GUI.Button(rect,GUIContent.none,GUIStyle.none))return i;
+   if(Tap(rect))return i;
   }
   return current;
  }

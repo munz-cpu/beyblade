@@ -79,7 +79,7 @@ public partial class League {
  }
  string Readout(){
   string direction=pull.Angle==0?"직진":pull.Angle>0?"오른쪽":"왼쪽";
-  if(pull.MouseShot)return $"{direction}   {Mathf.Abs(pull.Angle):0}°      파워 {pull.Power:P0}";
+  if(pull.MouseShot)return (pull.Reverse?"반시계   ":"시계   ")+$"{direction}   {Mathf.Abs(pull.Angle):0}°      파워 {pull.Power:P0}";
   return $"{direction}   {Mathf.Abs(pull.Angle):0}°   {pull.CountedKeys}키   {pull.Seconds:0.00}초   파워 {pull.Power:P0}";
  }
  void DrawShot()=>ShotOverlay();

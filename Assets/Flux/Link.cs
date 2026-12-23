@@ -18,21 +18,22 @@ public enum Stage { Menu, Garage, Options, Room, Aim, Count, Fight, Result, Fina
 [Serializable] public struct Frame {
  public float charge,art,guard; public int counters;
  public ParryGrade grade; public Vector3 velocity;
- public Vector3 p; public float spin,lean,stress,cd; public bool burst,riding,boost;
- public Frame(Rotor a){grade=a.lastParry;velocity=a.body.isKinematic?a.finishVelocity:a.V;charge=a.charge;art=a.art;guard=a.guard;counters=a.counters;p=a.P;spin=a.spin;lean=a.lean;stress=a.stress;cd=a.cd;burst=a.burst;riding=a.riding;boost=a.Boosted;}
+ public Vector3 p; public float spin,lean,stress,cd; public bool burst,riding,boost,reverseSpin;
+ public Frame(Rotor a){reverseSpin=a.SpinSign<0;grade=a.lastParry;velocity=a.body.isKinematic?a.finishVelocity:a.V;charge=a.charge;art=a.art;guard=a.guard;counters=a.counters;p=a.P;spin=a.spin;lean=a.lean;stress=a.stress;cd=a.cd;burst=a.burst;riding=a.riding;boost=a.Boosted;}
  public void Apply(Rotor a,bool snap){
   a.lastParry=grade;a.remoteVelocity=velocity;
   a.charge=charge;a.art=art;a.guard=guard;a.counters=counters;
   a.transform.position=snap?p:Vector3.Lerp(a.transform.position,p,1-Mathf.Exp(-24*Time.unscaledDeltaTime));
   spin=Mathf.Clamp(spin,0,210);
-  a.transform.Rotate(0,spin*Mathf.Rad2Deg*Time.deltaTime,0);
-  a.spin=spin;a.lean=lean;a.phase+=Time.deltaTime*6;a.stress=stress;a.cd=cd;a.burst=burst;a.riding=riding;a.SetRemoteBoost(boost);
+  a.SpinSign=reverseSpin?-1:1;
+  a.transform.Rotate(0,a.SpinSign*spin*Mathf.Rad2Deg*Time.deltaTime,0);
+  a.spin=spin;a.lean=lean;a.phase+=a.SpinSign*Time.deltaTime*6;a.stress=stress;a.cd=cd;a.burst=burst;a.riding=riding;a.SetRemoteBoost(boost);
  }
 }
 [Serializable] public class Packet {
  public int slot;
  public Seat[] roster;
- public bool free;
+ public bool free,launchOnly;
  public int epoch,left,right,round,eventId,winner;
  public int arena,fieldEvent;
  public float fieldTime;

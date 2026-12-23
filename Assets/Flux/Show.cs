@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace Flux {
 public partial class League {
- enum Sfx {Menu,Fit,Count,Go,Launch,Dash,Rail,Special,Perfect,Deflect,Burst,Win,Lose,Light0,Light1,Hit0,Hit1,Heavy0,Heavy1,Crack}
+ enum Sfx {Menu,Fit,Count,Go,Launch,Dash,Rail,Special,Perfect,Deflect,Burst,Win,Lose,Light0,Light1,Hit0,Hit1,Heavy0,Heavy1,Crack,Press,Unclip,Latch,Three,Two,One,ShootBell}
  AudioClip[] clips;
  int hitVariant;
  AudioSource blueSpin,goldSpin;
@@ -112,13 +112,14 @@ public partial class League {
    Flash(hitFocus,gold,62,17);Flash(hitFocus,cyan,42,11);
   }
   float intensity=Mathf.Clamp01(force/16);
-  var impact=intensity<.32f?Sfx.Light0:intensity<.82f?Sfx.Hit0:Sfx.Heavy0;
-  Remember(contact,(Sfx)((int)impact+(hitVariant^1)),boosted?cyan:gold,boosted?1:intensity);
+  // Keep the same recorded contact timbre at every strength, including in replay.
+  var impact=hitVariant==0?Sfx.Heavy1:Sfx.Heavy0;
+  Remember(contact,impact,boosted?cyan:gold,boosted?1:intensity);
   float gap=Time.unscaledTime-lastClack;
   if(gap>.045f||boosted){
    hitVariant^=1;
    float gain=(.24f+.52f*intensity)*Mathf.Lerp(.46f,1,Mathf.InverseLerp(.045f,.16f,gap));
-   Play((Sfx)((int)impact+hitVariant),gain);
+   Play(impact,gain);
    lastClack=Time.unscaledTime;
   }
   shake=intensity*(boosted?.125f:.025f);
@@ -126,7 +127,23 @@ public partial class League {
    sparks.Emit(new ParticleSystem.EmitParams{position=pos+Vector3.up*(.65f+Track.Height(pos)),velocity=(Random.onUnitSphere+Vector3.up)*Random.Range(2,9),startLifetime=Random.Range(.13f,.46f),startColor=new Color(1,.53f,.07f),startSize=.045f},1);
   }
  }
+ int lastBeat=4;
+ // Read the displayed clock after both local updates and incoming snapshots.
+ void CountdownAudio(){
+  if(stage==Stage.Count){
+   int beat=Mathf.Clamp(Mathf.CeilToInt(timer),1,3);
+   if(beat>=lastBeat)return;
+   lastBeat=beat;
+   Play(beat==3?Sfx.Three:beat==2?Sfx.Two:Sfx.One,.52f);
+   return;
+  }
+  if(stage==Stage.Aim&&lastBeat!=0){
+   lastBeat=0;
+   Play(Sfx.ShootBell,.64f);
+  }else if(stage!=Stage.Aim)lastBeat=4;
+ }
  void LateUpdate(){
+  CountdownAudio();
   if(free){RawShotEvents(stage==Stage.Aim&&!locked);DrawFree();return;}
   SpinSound(blueSpin,a,0);
   SpinSound(goldSpin,b,.043f);
@@ -139,6 +156,7 @@ public partial class League {
    if(swap>0){
     swap=Mathf.Max(0,swap-Time.deltaTime*1.65f);
     if(swap<.5f&&!replaced){user.kit=pending;ShowKit();replaced=true;PlacePreview();}
+    if(swap==0)Play(Sfx.Latch,.53f);
     float gap=Mathf.Sin(swap*Mathf.PI)*.31f;
     preview.GetChild(0).localPosition=Vector3.up*(.29f+rules.locks[user.kit.r].height+gap);
     preview.GetChild(2).localPosition=Vector3.down*gap;
